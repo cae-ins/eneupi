@@ -38,7 +38,7 @@ La note méthodologique détaillée est produite par `docs/note_methodologique/`
 
 | Couche | Sous-préfixes | Contenu |
 |---|---|---|
-| `staging` | `tirage/`, `questionnaire/`, `brutes/` | base de sondage et liste tirée ; questionnaire CAPI ; exports bruts de collecte |
+| `staging` | `tirage/`, `brutes/` | base de sondage et liste tirée ; exports bruts de collecte |
 | `bronze` | `upi/` | exports Survey Solutions normalisés |
 | `silver` | `apure/`, `poids/` | données apurées ; poids |
 | `gold` | `base_ponderee/`, `base_indicateurs/`, `indicateurs/`, `precision/` | produits finaux |

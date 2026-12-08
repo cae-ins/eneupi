@@ -27,7 +27,7 @@ PROJET = "eneupi"
 
 # Couches et sous-préfixes de l'ENE-UPI (un cycle annuel = une année)
 LAYOUT = {
-    "staging": ["tirage", "questionnaire", "brutes"],
+    "staging": ["tirage", "brutes"],
     "bronze": ["upi"],
     "silver": ["apure", "poids"],
     "gold": ["base_ponderee", "base_indicateurs", "indicateurs", "precision"],
