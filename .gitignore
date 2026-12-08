@@ -1,0 +1,21 @@
+# Données : jamais dans git (elles passent par MinIO, bucket dom-ddi, préfixe eneupi)
+data/
+*.dta
+*.xlsx
+*.xls
+*.csv
+*.parquet
+*.docx
+*.pdf
+*.log
+*.smcl
+*.zip
+# Secrets
+.env
+*.env
+!.env.example
+# Divers
+__pycache__/
+*.pyc
+~$*
+.DS_Store

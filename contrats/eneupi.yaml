@@ -1,0 +1,81 @@
+# Contrat de données de l'ENE-UPI (Enquête Nationale sur l'Emploi auprès des Unités de Production Informelle).
+# Même convention que contrats/enem.yaml (dépôt ene_medallion_orchestration) : où se trouve chaque jeu
+# dans MinIO, qui le produit, quelles variables l'identifient.
+# Variables utilisables dans les chemins : {projet} (eneupi), {cycle} (2026).
+projet: eneupi
+version_contrat: 1
+description: Enquête Nationale sur l'Emploi auprès des Unités de Production Informelle (ENE-UPI), ANStat.
+bucket: dom-ddi
+couches: [staging, bronze, silver, gold]
+
+periodes:
+  cycle:
+    motif: "(?<annee>[0-9]{4})"
+    prefixe: "{projet}/{cycle}"
+    base_enem: {"2026": T1_2026}
+
+entrees_externes:
+  enem_base_indicateurs:
+    objet: "gold/enem/{base_enem}/base_indicateurs/Traite_{aa}T{q}.dta"
+    cles: [interview_key, membres_id]
+  enem_identification:
+    objet: "bronze/enem/{base_enem}/menage/QM_S0_identification.dta"
+    cles: [interview__key]
+  enem_emploi_principal:
+    objet: "bronze/enem/{base_enem}/individu/INDIV_S3_emploi_principal.dta"
+    cles: [interview__key, membres__id]
+
+jeux:
+  base_sondage:
+    couche: staging
+    chemin: "tirage/Base_UPI_cadre.dta"
+    cles: [interview_key, membres_id]
+    producteur: 01_tirage/UPI_SELECTION.do
+    description: Tous les chefs d'UPI de la base de sondage, avec l'indicatrice de tirage (tire).
+  upi_tirees:
+    couche: staging
+    chemin: "tirage/Base_UPI_tiree.dta"
+    cles: [id_upi]
+    autres_cles: [interview_key, membres_id, v1interviewkey, membre_id_v1]
+    producteur: 01_tirage/UPI_SELECTION.do
+    description: UPI retenues, poids de base, contacts, GPS, adresse du lieu de travail.
+  liste_terrain:
+    couche: staging
+    chemin: "tirage/UPI_tirees.xlsx"
+    cles: [id_upi]
+    producteur: 01_tirage/UPI_SELECTION.do
+    description: Liste de terrain pour les équipes et le chargement CAPI.
+  exports_collecte:
+    couche: staging
+    chemin: "brutes/"
+    producteur: collecte (Survey Solutions)
+    description: Exports bruts de la collecte, jamais modifiés.
+  upi_bronze:
+    couche: bronze
+    chemin: "upi/"
+    cles: [interview__key]
+    producteur: 02_apurement
+  upi_apure:
+    couche: silver
+    chemin: "apure/"
+    cles: [id_upi]
+    producteur: 02_apurement
+  poids:
+    couche: silver
+    chemin: "poids/"
+    cles: [id_upi]
+    producteur: 03_ponderation
+    description: Poids de base, correction de la non-réponse (branche × statut), poids calés.
+  base_ponderee:
+    couche: gold
+    chemin: "base_ponderee/"
+    cles: [id_upi]
+    producteur: 03_ponderation
+  indicateurs:
+    couche: gold
+    chemin: "indicateurs/"
+    producteur: 04_tabulation
+  precision:
+    couche: gold
+    chemin: "precision/"
+    producteur: 05_precision
