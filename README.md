@@ -25,7 +25,7 @@ La note méthodologique détaillée est produite par `docs/note_methodologique/`
 | Dossier | Contenu | État |
 |---|---|---|
 | `01_tirage/` | Base de sondage et tirage des UPI (`UPI_SELECTION.do`) | fait (cycle 2026) |
-| `02_apurement/` | Apurement des données de collecte | à faire |
+| `02_apurement/` | Apurement des données de collecte, qualité des interrogations | contrôles en place, corrections à valider |
 | `03_ponderation/` | Poids de base, non-réponse, calage | à faire |
 | `04_tabulation/` | Indicateurs | à faire |
 | `05_precision/` | Erreurs types, CV, intervalles de confiance | à faire |
