@@ -41,7 +41,9 @@ DOSSIER = RACINE / "data/sorties/rejets"
 LONGUEUR_MAX = 900     # le commentaire part dans l'adresse de la requête : on le garde court
 STATUTS_EXPORT = {65: "rejeté par le superviseur", 100: "terminé", 120: "approuvé par le superviseur", 130: "approuvé par le siège"}
 # statut réel -> action de l'API (None : ne pas rejeter)
-ACTIONS = {"COMPLETED": "reject", "REJECTEDBYHEADQUARTERS": "reject", "APPROVEDBYSUPERVISOR": "hqreject"}
+# Un entretien déjà rejeté par le siège est entre les mains du chef d'équipe, qui le renvoie à l'agent :
+# on ne le rejette pas une seconde fois.
+ACTIONS = {"COMPLETED": "reject", "APPROVEDBYSUPERVISOR": "hqreject"}
 
 
 def premiere_phrase(texte: str, limite: int = 170) -> str:
@@ -73,9 +75,10 @@ def preparer(sortie: Path | None) -> Path:
         commence = s.final.at[cle, "statut_upi"] != 0
         if not commence:
             motif = "NON : entretien jamais commencé (rien à corriger sur la tablette)"
-        elif statut == 65:
-            motif = "NON : déjà rejeté par le superviseur dans l'export"
         else:
+            # Le statut de l'export peut être périmé (un entretien rejeté puis renvoyé par l'agent) : on ne
+            # s'en sert pas pour écarter un entretien. À l'exécution, le statut réel est relu sur le serveur
+            # et un entretien encore rejeté est laissé.
             motif = "OUI"
         tableau.append({
             "interview__key": cle, "interview__id": s.m.at[cle, "interview__id"],
@@ -117,13 +120,18 @@ def lire_env() -> dict[str, str]:
     return env
 
 
-def executer(fichier: Path, limite: int | None, verifier: bool = False) -> None:
+def executer(fichier: Path, limite: int | None, verifier: bool = False, cles: list[str] | None = None) -> None:
     """Rejette les entretiens marqués OUI. Avec verifier=True, lit seulement leur statut réel (aucune écriture)."""
     import ssaw
     from ssaw import InterviewsApi
 
     df = pd.read_excel(fichier, sheet_name="rejets", dtype=str).fillna("")
     a_faire = df[df["rejeter"].str.strip().str.upper() == "OUI"]
+    if cles:
+        absentes = [c for c in cles if c not in set(a_faire["interview__key"])]
+        if absentes:
+            sys.exit(f"Entretiens absents du classeur ou marqués NON : {absentes}")
+        a_faire = a_faire[a_faire["interview__key"].isin(cles)]
     if limite:
         a_faire = a_faire.head(limite)
     env = lire_env()
@@ -167,12 +175,13 @@ def main() -> None:
     ap.add_argument("--executer", action="store_true", help="rejeter réellement les entretiens marqués OUI dans --fichier")
     ap.add_argument("--fichier", type=Path, help="classeur des rejets (produit par la préparation, relu)")
     ap.add_argument("--verifier", action="store_true", help="lire le statut réel des entretiens marqués OUI, sans rien rejeter")
+    ap.add_argument("--cles", nargs="+", help="ne traiter que ces entretiens (clés XX-XX-XX-XX)")
     ap.add_argument("--limite", type=int, help="ne traiter que les N premiers entretiens (essai)")
     a = ap.parse_args()
     if a.executer or a.verifier:
         if not a.fichier or not a.fichier.is_file():
             sys.exit("--executer et --verifier demandent --fichier <classeur des rejets relu>.")
-        executer(a.fichier, a.limite, verifier=a.verifier and not a.executer)
+        executer(a.fichier, a.limite, verifier=a.verifier and not a.executer, cles=a.cles)
     else:
         preparer(a.fichier)
 
