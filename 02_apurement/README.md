@@ -13,6 +13,9 @@ cd 02_apurement\program
 cd ..\..
 python 02_apurement/tools/qualite_interrogations.py   # qualité des interrogations (données + paradonnées)
 python 02_apurement/tools/rapport_erreurs.py          # rapport d'erreurs Word par équipe, pour les chefs d'équipe
+python 02_apurement/tools/rejeter_entretiens.py       # classeur des rejets proposés (data/sorties/rejets), sans toucher au serveur
+#   puis, après relecture du classeur : --verifier --fichier <classeur> (lecture seule), --executer --fichier <classeur> (rejet)
+#   identifiants Survey Solutions dans .env (SUSO_URL, SUSO_WORKSPACE, SUSO_API_USER, SUSO_API_PASSWORD), jamais dans le code
 python docs/defauts_questionnaire/gen_defauts_questionnaire.py   # note Word des défauts du questionnaire (constats du 18/12/2026)
 ```
 
