@@ -7,6 +7,7 @@ Aucune donnée n'est corrigée à ce stade : les anomalies sont comptées, expor
 ## Lancer
 
 ```powershell
+python 02_apurement/tools/telecharger_export.py       # export frais (données Stata + paradonnées) depuis Survey Solutions
 # l'export est dans data/entrees/survey_data/<export>/ ; le plus récent est pris par défaut
 cd 02_apurement\program
 & "<chemin>\StataMP-64.exe" /e do "run.do"      # Stata 17 ; log : run.log et 02_apurement/logs/
