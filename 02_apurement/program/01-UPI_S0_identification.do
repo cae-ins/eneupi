@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||IDENTIFICATION ET RENSEIGNEMENTS GENERAUX******************
 

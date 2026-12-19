@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SB_main_oeuvre.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(A8b K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(A8b K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||CARACTERISTIQUES DE LA MAIN D'OEUVRE******************
 
@@ -396,8 +396,9 @@ bilan_ajout SB B17 3 questionnaire `n'
 * RAS
 
 *********B18. Au cours de l'année dernière, avez-vous donné à vos employés (y compris vous même), en plus de leur salaire, des primes ou d'autres avantages ?
-* Univers (questionnaire) : permission==1 && B11==1
-local univers (permission==1) & (B11==1)
+* Univers (questionnaire) : permission==1 && B1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B11==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18) & (`univers')
 count if `anomalie'
@@ -432,8 +433,9 @@ bilan_ajout SB B18 3 questionnaire `n'
 * RAS
 
 *********B18a. Quel est le montant total des primes de fin d'année que vous avez versées à vos employés (y compris vous même) ? (FCFA)
-* Univers (questionnaire) : permission==1 && B1!=null && B18==1
-local univers (permission==1) & (B1__0!="" & B18==1)
+* Univers (questionnaire) : permission==1 && B1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18a) & (`univers')
 count if `anomalie'
@@ -476,8 +478,9 @@ if r(N)>0 {
 bilan_ajout SB B18a 4 questionnaire `n'
 
 *********B18b. Quel est le montant total payé à vos employés (y compris vous même) pour leurs congés annuels ou leurs jours de congé non pris ? (FCFA)
-* Univers (questionnaire) : permission==1 && B1!=null && B18==1
-local univers (permission==1) & (B1__0!="" & B18==1)
+* Univers (questionnaire) : permission==1 && B1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18b) & (`univers')
 count if `anomalie'
@@ -520,8 +523,9 @@ if r(N)>0 {
 bilan_ajout SB B18b 4 questionnaire `n'
 
 *********B18c. Quel est le montant total versé à vos employés (y compris vous même) pendant leurs congés de maladie ? (FCFA)
-* Univers (questionnaire) : permission==1 && B1!=null && B18==1
-local univers (permission==1) & (B1__0!="" & B18==1)
+* Univers (questionnaire) : permission==1 && B1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18c) & (`univers')
 count if `anomalie'
@@ -564,8 +568,9 @@ if r(N)>0 {
 bilan_ajout SB B18c 4 questionnaire `n'
 
 *********B18d. Quel est le montant total des bénéfices que vous avez partagé avec vos employés (y compris vous même) ? (FCFA)
-* Univers (questionnaire) : permission==1 && B1!=null && B18==1
-local univers (permission==1) & (B1__0!="" & B18==1)
+* Univers (questionnaire) : permission==1 && B1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18d) & (`univers')
 count if `anomalie'
@@ -608,8 +613,9 @@ if r(N)>0 {
 bilan_ajout SB B18d 4 questionnaire `n'
 
 *********B18e. Quelle est la valeur totale des autres avantages que vous avez accordés à vos employés (y compris vous même), en dehors de l'argent ? (FCFA)
-* Univers (questionnaire) : permission==1 && B1!=null && B18==1
-local univers (permission==1) & (B1__0!="" & B18==1)
+* Univers (questionnaire) : permission==1 && B1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18e) & (`univers')
 count if `anomalie'
@@ -652,8 +658,9 @@ if r(N)>0 {
 bilan_ajout SB B18e 4 questionnaire `n'
 
 *********B18f. Quel est le montant total des autres primes ou avantages en argent que vous avez accordés à vos employés (y compris vous même) ? (FCFA)
-* Univers (questionnaire) : permission==1 && B1!=null && B18==1
-local univers (permission==1) & (B1__0!="" & B18==1)
+* Univers (questionnaire) : permission==1 && B1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18f) & (`univers')
 count if `anomalie'
@@ -740,8 +747,9 @@ if r(N)>0 {
 bilan_ajout SB B19 4 questionnaire `n'
 
 *********B20. Parmi les personnes que vous avez recrutées, combien étaient à la recherche d'un emploi pour la première fois ?
-* Univers (questionnaire) : permission==1 && B12>0 && B19!=0
-local univers (permission==1) & ((B12>0 & !missing(B12)) & B19!=0)
+* Univers (questionnaire) : permission==1 && B12>0
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((B12>0 & !missing(B12)) & B19!=0))) | (inlist(version_questionnaire,2) & ((permission==1) & ((B12>0 & !missing(B12)))))
 *Etape1: Valeurs manquantes
 local anomalie missing(B20) & (`univers')
 count if `anomalie'
@@ -856,7 +864,7 @@ bilan_ajout SB HHB_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop A8b K1 R2a R2b cle_UPI interview__status permission
+cap drop A8b K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SB_main_oeuvre.dta", replace
 
 
@@ -870,7 +878,7 @@ else use "$standard_annexe/ROSTER_mainoeuvre.dta", clear
 isid interview__key mainoeuvre__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SB mainoeuvre 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -886,7 +894,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key mainoeuvre__id B1 cle_UPI R2b R2a K1 interview__status
+local contexte interview__key mainoeuvre__id B1 cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********B1A. Quel est le poste occupé par %rostertitle% ?
 * Univers (questionnaire) : permission==1
@@ -1514,5 +1522,5 @@ bilan_ajout SB B10 3 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop K1 R2a R2b cle_UPI interview__status permission
+cap drop K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_mainoeuvre.dta", replace

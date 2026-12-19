@@ -6,7 +6,7 @@ use "$brute_upi_work", clear
 
 ***S0 : IDENTIFICATION ET RENSEIGNEMENTS GENERAUX
 preserve
-    keep interview__key - R13 sssys_irnd has__errors interview__status assignment__id
+    keep interview__key - R13 sssys_irnd has__errors interview__status assignment__id version_questionnaire
     save "$datain_standard/UPI_S0_identification.dta", replace
 restore
 
@@ -72,7 +72,7 @@ restore
 
 ***SK : RESULTAT DU QUESTIONNAIRE
 preserve
-    keep interview__key interview__id HHK_debut - comment
+    keep interview__key interview__id HHK_debut - HHK_fin
     save "$datain_standard/UPI_SK_resultat.dta", replace
 restore
 

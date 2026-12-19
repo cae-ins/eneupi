@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SC_production.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||PRODUCTION ET VENTE******************
 
@@ -107,7 +107,7 @@ if r(N)>0 {
 }
 bilan_ajout SC Activites 4 metier_propose `n'
 
-*********C1. Quel a été le montant total de vos ventes au cours du dernier mois complet, c'est-à-dire le mois dernier entièrement terminé ? (FCFA)
+*********C1. Quel a été le montant total de vos ventes/prestations au cours du dernier mois complet, c'est-à-dire le mois dernier entièrement terminé « %MoisDernie
 * Univers (questionnaire) : permission==1 && Activites!=null
 local univers (permission==1) & (!missing(Activites__1))
 *Etape1: Valeurs manquantes
@@ -486,6 +486,35 @@ bilan_ajout SC C1DC1 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
+*********C1DC1_AUT. Préciser
+* Univers (questionnaire) : permission==1 && Activites.Contains(4) && C1DC1.Contains(9)
+* La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1].
+local univers (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__4==1)) & ((C1DC1__9==1))))
+*Etape1: Valeurs manquantes
+local anomalie C1DC1_AUT=="" & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1DC1_AUT : reponse manquante" if `anomalie'
+    export excel `contexte' C1DC1_AUT commentaire using "$document/SC/C1DC1_AUT_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1DC1_AUT 1 questionnaire `n'
+*Etape2: Coherence des sauts
+local anomalie C1DC1_AUT!="" & !(`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1DC1_AUT : reponse hors univers" if `anomalie'
+    export excel `contexte' C1DC1_AUT commentaire using "$document/SC/C1DC1_AUT_saut.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1DC1_AUT 2 questionnaire `n'
+*Etape3: Domaine
+* RAS : reponse libre.
+*Etape4: Vraisemblance
+* RAS
+
 *********C1E. Au cours de « %MoisDerniers% », avez-vous exploité des produits forestiers (ligneux ou non ligneux) pour votre propre usage ou pour la vente ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(5) && 1==2
 * Question desactivee dans le questionnaire (condition 1==2) : toute reponse est hors univers.
@@ -530,6 +559,35 @@ foreach v of varlist C1E1__* {
     local n = `n' + r(N)
 }
 bilan_ajout SC C1E1 3 questionnaire `n'
+*Etape4: Vraisemblance
+* RAS
+
+*********C1E1_AUT. Préciser
+* Univers (questionnaire) : permission==1 && Activites.Contains(5) && C1E1.Contains(99)
+* La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1].
+local univers (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__5==1)) & ((C1E1__99==1))))
+*Etape1: Valeurs manquantes
+local anomalie C1E1_AUT=="" & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1E1_AUT : reponse manquante" if `anomalie'
+    export excel `contexte' C1E1_AUT commentaire using "$document/SC/C1E1_AUT_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1E1_AUT 1 questionnaire `n'
+*Etape2: Coherence des sauts
+local anomalie C1E1_AUT!="" & !(`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1E1_AUT : reponse hors univers" if `anomalie'
+    export excel `contexte' C1E1_AUT commentaire using "$document/SC/C1E1_AUT_saut.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1E1_AUT 2 questionnaire `n'
+*Etape3: Domaine
+* RAS : reponse libre.
 *Etape4: Vraisemblance
 * RAS
 
@@ -848,7 +906,7 @@ bilan_ajout SC HHC_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop K1 R2a R2b cle_UPI interview__status permission
+cap drop K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SC_production.dta", replace
 
 
@@ -862,7 +920,7 @@ else use "$standard_annexe/ROSTER_liste_parcelle.dta", clear
 isid interview__key liste_parcelle__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__1 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__1 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC liste_parcelle 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -878,7 +936,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key liste_parcelle__id C1A2 cle_UPI R2b R2a K1 interview__status
+local contexte interview__key liste_parcelle__id C1A2 cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C1A3_nombre. C1A3. Indiquer la superficie de la parcelle
 * Univers (questionnaire) : permission==1 && Activites.Contains(1)
@@ -920,30 +978,33 @@ bilan_ajout SC C1A3_nombre 3 questionnaire `n'
 * Univers (questionnaire) : permission==1 && Activites.Contains(1)
 local univers (permission==1) & ((Activites__1==1))
 *Etape1: Valeurs manquantes
-local anomalie missing(C1A3_unite__1) & (`univers')
+local anomalie missing(C1A3_unite) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "C1A3_unite : reponse manquante" if `anomalie'
-    export excel `contexte' C1A3_unite__* commentaire using "$document/SC/C1A3_unite_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' C1A3_unite commentaire using "$document/SC/C1A3_unite_Manquants.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SC C1A3_unite 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie !missing(C1A3_unite__1) & !(`univers')
+local anomalie !missing(C1A3_unite) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "C1A3_unite : reponse hors univers" if `anomalie'
-    export excel `contexte' C1A3_unite__* commentaire using "$document/SC/C1A3_unite_saut.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' C1A3_unite commentaire using "$document/SC/C1A3_unite_saut.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SC C1A3_unite 2 questionnaire `n'
 *Etape3: Domaine
-local n = 0
-foreach v of varlist C1A3_unite__* {
-    count if !missing(`v') & !inlist(`v',0,1)
-    local n = `n' + r(N)
+local anomalie !missing(C1A3_unite) & !inlist(C1A3_unite,1,2)
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1A3_unite : modalite hors domaine" if `anomalie'
+    export excel `contexte' C1A3_unite commentaire using "$document/SC/C1A3_unite_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
 }
 bilan_ajout SC C1A3_unite 3 questionnaire `n'
 *Etape4: Vraisemblance
@@ -986,8 +1047,9 @@ bilan_ajout SC C1A4 3 questionnaire `n'
 * RAS
 
 *********C1A4x. Préciser l'autre source d'eau
-* Univers (questionnaire) : permission==1 && Activites.Contains(1)
-local univers (permission==1) & ((Activites__1==1))
+* Univers (questionnaire) : permission==1 && Activites.Contains(1) && C1A4==9
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & (C1A4==9)))
 *Etape1: Valeurs manquantes
 local anomalie C1A4x=="" & (`univers')
 count if `anomalie'
@@ -1050,8 +1112,9 @@ bilan_ajout SC C1A5 3 questionnaire `n'
 * RAS
 
 *********C1A5x. Préciser l'autre mode d'occupation
-* Univers (questionnaire) : permission==1 && Activites.Contains(1)
-local univers (permission==1) & ((Activites__1==1))
+* Univers (questionnaire) : permission==1 && Activites.Contains(1) && C1A5==9
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & (C1A5==9)))
 *Etape1: Valeurs manquantes
 local anomalie C1A5x=="" & (`univers')
 count if `anomalie'
@@ -1114,8 +1177,9 @@ bilan_ajout SC C1A6 3 questionnaire `n'
 * RAS
 
 *********C1A6x. Préciser l'autre système
-* Univers (questionnaire) : permission==1 && Activites.Contains(1)
-local univers (permission==1) & ((Activites__1==1))
+* Univers (questionnaire) : permission==1 && Activites.Contains(1) && C1A6==9
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & (C1A6==9)))
 *Etape1: Valeurs manquantes
 local anomalie C1A6x=="" & (`univers')
 count if `anomalie'
@@ -1170,7 +1234,7 @@ bilan_ajout SC C1A7 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__1 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__1 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_liste_parcelle.dta", replace
 
 
@@ -1184,7 +1248,7 @@ else use "$standard_annexe/ROSTER_Prod_agricole.dta", clear
 isid interview__key liste_parcelle__id Prod_agricole__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__1 C1A K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__1 C1A K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_agricole 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1200,7 +1264,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key liste_parcelle__id Prod_agricole__id C1A7 cle_UPI R2b R2a K1 interview__status
+local contexte interview__key liste_parcelle__id Prod_agricole__id C1A7 cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C1A8. Quel pourcentage approximatif de la parcelle occupe « %rostertitle% » ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(1)
@@ -2010,7 +2074,7 @@ bilan_ajout SC C1A18x 2 questionnaire `n'
 * Univers (questionnaire) : permission==1 && Activites.Contains(1)
 local univers (permission==1) & ((Activites__1==1))
 *Etape1: Valeurs manquantes
-local anomalie C1A19=="" & (`univers')
+local anomalie missing(C1A19) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -2020,7 +2084,7 @@ if r(N)>0 {
 }
 bilan_ajout SC C1A19 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie C1A19!="" & !(`univers')
+local anomalie !missing(C1A19) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -2030,7 +2094,15 @@ if r(N)>0 {
 }
 bilan_ajout SC C1A19 2 questionnaire `n'
 *Etape3: Domaine
-* RAS : reponse libre.
+local anomalie !missing(C1A19) & C1A19<0
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1A19 : valeur negative" if `anomalie'
+    export excel `contexte' C1A19 commentaire using "$document/SC/C1A19_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1A19 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
@@ -2135,8 +2207,9 @@ bilan_ajout SC C1A20_Aut_unite 2 questionnaire `n'
 * RAS
 
 *********C1A21. Avez-vous vendu des résidus de la production de « %rostertitle% » des « 12 derniers mois » ?
-* Univers (questionnaire) : permission==1 && Activites.Contains(1) && C1A==1
-local univers (permission==1) & ((Activites__1==1)) & (C1A==1)
+* Univers (questionnaire) : permission==1 && Activites.Contains(1) && Activites.Contains(1)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)) & (C1A==1))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & ((Activites__1==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(C1A21) & (`univers')
 count if `anomalie'
@@ -2207,7 +2280,7 @@ bilan_ajout SC C1A22 3 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__1 C1A K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__1 C1A K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_agricole.dta", replace
 
 
@@ -2221,7 +2294,7 @@ else use "$standard_annexe/ROSTER_Prod_elevage.dta", clear
 isid interview__key Prod_elevage__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__2 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__2 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_elevage 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -2237,7 +2310,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_elevage__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_elevage__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C1B2. Quel est le type d’élevage pratiqué pour l'élevage de « %rostertitle% » ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(2)
@@ -2683,7 +2756,7 @@ bilan_ajout SC C1B13 3 questionnaire `n'
 * Univers (questionnaire) : permission==1 && Activites.Contains(2)
 local univers (permission==1) & ((Activites__2==1))
 *Etape1: Valeurs manquantes
-local anomalie C1B14=="" & (`univers')
+local anomalie missing(C1B14) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -2693,7 +2766,7 @@ if r(N)>0 {
 }
 bilan_ajout SC C1B14 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie C1B14!="" & !(`univers')
+local anomalie !missing(C1B14) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -2703,7 +2776,15 @@ if r(N)>0 {
 }
 bilan_ajout SC C1B14 2 questionnaire `n'
 *Etape3: Domaine
-* RAS : reponse libre.
+local anomalie !missing(C1B14) & C1B14<0
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1B14 : valeur negative" if `anomalie'
+    export excel `contexte' C1B14 commentaire using "$document/SC/C1B14_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1B14 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
@@ -2983,7 +3064,7 @@ bilan_ajout SC C1B18 3 questionnaire `n'
 * Univers (questionnaire) : permission==1 && Activites.Contains(2) && C1B18!=null
 local univers (permission==1) & ((Activites__2==1)) & (!missing(C1B18))
 *Etape1: Valeurs manquantes
-local anomalie C1B19=="" & (`univers')
+local anomalie missing(C1B19) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -2993,7 +3074,7 @@ if r(N)>0 {
 }
 bilan_ajout SC C1B19 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie C1B19!="" & !(`univers')
+local anomalie !missing(C1B19) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -3003,12 +3084,20 @@ if r(N)>0 {
 }
 bilan_ajout SC C1B19 2 questionnaire `n'
 *Etape3: Domaine
-* RAS : reponse libre.
+local anomalie !missing(C1B19) & C1B19<0
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1B19 : valeur negative" if `anomalie'
+    export excel `contexte' C1B19 commentaire using "$document/SC/C1B19_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1B19 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__2 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__2 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_elevage.dta", replace
 
 
@@ -3022,7 +3111,7 @@ else use "$standard_annexe/ROSTER_Prod_aquaculture.dta", clear
 isid interview__key Prod_aquaculture__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__3 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__3 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_aquaculture 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -3038,7 +3127,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_aquaculture__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_aquaculture__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C1C2. Que produisez-vous ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(3)
@@ -3152,7 +3241,7 @@ bilan_ajout SC C1C4_nombre 3 questionnaire `n'
 * Univers (questionnaire) : permission==1 && Activites.Contains(3) && C1C2!=2
 local univers (permission==1) & ((Activites__3==1)) & (C1C2!=2)
 *Etape1: Valeurs manquantes
-local anomalie C1C4_montant=="" & (`univers')
+local anomalie missing(C1C4_montant) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -3162,7 +3251,7 @@ if r(N)>0 {
 }
 bilan_ajout SC C1C4_montant 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie C1C4_montant!="" & !(`univers')
+local anomalie !missing(C1C4_montant) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -3172,7 +3261,15 @@ if r(N)>0 {
 }
 bilan_ajout SC C1C4_montant 2 questionnaire `n'
 *Etape3: Domaine
-* RAS : reponse libre.
+local anomalie !missing(C1C4_montant) & C1C4_montant<0
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1C4_montant : valeur negative" if `anomalie'
+    export excel `contexte' C1C4_montant commentaire using "$document/SC/C1C4_montant_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1C4_montant 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
@@ -3777,7 +3874,7 @@ bilan_ajout SC C1C10x 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__3 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__3 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_aquaculture.dta", replace
 
 
@@ -3791,7 +3888,7 @@ else use "$standard_annexe/ROSTER_Prod_peche_continentale.dta", clear
 isid interview__key Prod_peche_continentale__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__4 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__4 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_peche_continentale 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -3807,7 +3904,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_peche_continentale__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_peche_continentale__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C1D2. De quel type de pêche il s’agit ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(4)
@@ -4454,7 +4551,7 @@ bilan_ajout SC C1DC9x 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__4 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__4 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_peche_continentale.dta", replace
 
 
@@ -4468,7 +4565,7 @@ else use "$standard_annexe/ROSTER_Prod_sylviculture.dta", clear
 isid interview__key Prod_sylviculture__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__5 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__5 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_sylviculture 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -4484,7 +4581,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_sylviculture__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_sylviculture__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C1E2. Au cours des « 12 derniers mois » pendant combien de mois votre ménage a-t-il récolté du/des des « %rostertitle% » ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(5)
@@ -4526,7 +4623,7 @@ bilan_ajout SC C1E2 3 questionnaire `n'
 * Univers (questionnaire) : permission==1 && Activites.Contains(5)
 local univers (permission==1) & ((Activites__5==1))
 *Etape1: Valeurs manquantes
-local anomalie C1E3=="" & (`univers')
+local anomalie missing(C1E3) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -4536,7 +4633,7 @@ if r(N)>0 {
 }
 bilan_ajout SC C1E3 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie C1E3!="" & !(`univers')
+local anomalie !missing(C1E3) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -4546,7 +4643,15 @@ if r(N)>0 {
 }
 bilan_ajout SC C1E3 2 questionnaire `n'
 *Etape3: Domaine
-* RAS : reponse libre.
+local anomalie !missing(C1E3) & C1E3<0
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "C1E3 : valeur negative" if `anomalie'
+    export excel `contexte' C1E3 commentaire using "$document/SC/C1E3_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SC C1E3 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
@@ -4879,7 +4984,7 @@ bilan_ajout SC C1E7 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__5 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__5 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_sylviculture.dta", replace
 
 
@@ -4893,7 +4998,7 @@ else use "$standard_annexe/ROSTER_Prod_industrie.dta", clear
 isid interview__key Prod_industrie__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__6 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__6 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_industrie 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -4909,7 +5014,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_industrie__id C4a1 cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_industrie__id C4a1 cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C4b1. Quelle est la fréquence de transformation de « %rostertitle% » ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(6)
@@ -5197,7 +5302,7 @@ bilan_ajout SC C4g_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__6 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__6 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_industrie.dta", replace
 
 
@@ -5211,7 +5316,7 @@ else use "$standard_annexe/ROSTER_Prod_commerce.dta", clear
 isid interview__key Prod_commerce__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__7 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__7 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_commerce 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -5227,7 +5332,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_commerce__id C5a cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_commerce__id C5a cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C5b. À quelle fréquence avez-vous vendu le produit « %rostertitle% » au cours du dernier mois ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(7)
@@ -5515,7 +5620,7 @@ bilan_ajout SC C5g_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__7 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__7 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_commerce.dta", replace
 
 
@@ -5529,7 +5634,7 @@ else use "$standard_annexe/ROSTER_Prod_services.dta", clear
 isid interview__key Prod_services__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__8 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__8 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SC Prod_services 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -5545,7 +5650,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_services__id C6a cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_services__id C6a cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********C6b. A quelle fréquence offrez-vous les services de « %rostertitle% » ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(8)
@@ -5833,5 +5938,5 @@ bilan_ajout SC C6g_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__8 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__8 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_services.dta", replace

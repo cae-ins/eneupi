@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SE_financement.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||FINANCEMENT ET ENDETTEMENT******************
 
@@ -498,7 +498,7 @@ bilan_ajout SE HHE_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop K1 R2a R2b cle_UPI interview__status permission
+cap drop K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SE_financement.dta", replace
 
 
@@ -512,7 +512,7 @@ else use "$standard_annexe/ROSTER_Origine_fin.dta", clear
 isid interview__key Origine_fin__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(E2 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(E2 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SE Origine_fin 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -528,7 +528,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Origine_fin__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Origine_fin__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********E2b. Montant total (FCFA)
 * Univers (questionnaire) : permission==1 && E2==1
@@ -1042,7 +1042,7 @@ bilan_ajout SE E2j_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop E2 K1 R2a R2b cle_UPI interview__status permission
+cap drop E2 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Origine_fin.dta", replace
 
 
@@ -1056,7 +1056,7 @@ else use "$standard_annexe/ROSTER_Service.dta", clear
 isid interview__key Service__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(E5b1 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(E5b1 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SE Service 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1072,7 +1072,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Service__id E5b cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Service__id E5b cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********E5ca. Quels services avez-vous solliciter auprès de ces intitutions ?
 * Univers (questionnaire) : permission==1 && E5b1==1
@@ -1103,7 +1103,7 @@ bilan_ajout SE E5ca 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop E5b1 K1 R2a R2b cle_UPI interview__status permission
+cap drop E5b1 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Service.dta", replace
 
 
@@ -1117,7 +1117,7 @@ else use "$standard_annexe/ROSTER_Servie_detail.dta", clear
 isid interview__key Service__id Servie_detail__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(E5b1 K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(E5b1 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SE Servie_detail 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1133,7 +1133,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Service__id Servie_detail__id E5ca cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Service__id Servie_detail__id E5ca cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********E5cb. Pour les services sollicités, avez-vous reçu une réponse favorable ?
 * Univers (questionnaire) : permission==1 && E5b1==1
@@ -1208,8 +1208,9 @@ bilan_ajout SE E5d1 3 questionnaire `n'
 * RAS
 
 *********E5d2. Quelles étaient les raisons de l’insatisfaction
-* Univers (questionnaire) : permission==1 && E5b1==1 && E5d1==3
-local univers (permission==1) & (E5b1==1) & (E5d1==3)
+* Univers (questionnaire) : permission==1 && E5b1==1 && E5d1!=1
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (E5b1==1) & (E5d1==3))) | (inlist(version_questionnaire,2) & ((permission==1) & (E5b1==1) & (E5d1!=1)))
 *Etape1: Valeurs manquantes
 local anomalie missing(E5d2__1) & (`univers')
 count if `anomalie'
@@ -1269,5 +1270,5 @@ bilan_ajout SE E5d2_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop E5b1 K1 R2a R2b cle_UPI interview__status permission
+cap drop E5b1 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Servie_detail.dta", replace

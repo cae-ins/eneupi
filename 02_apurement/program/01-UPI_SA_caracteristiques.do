@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SA_caracteristiques.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(C1 K1 R11_0 R12 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(A4a0_7 C1 K1 R11_0 R12 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||CARACTERISTIQUES DE L'UNITE DE PRODUCTION INFORMELLE******************
 
@@ -776,41 +776,39 @@ bilan_ajout SA A4a0_6 3 questionnaire `n'
 * Univers (questionnaire) : permission==1
 local univers (permission==1)
 *Etape1: Valeurs manquantes
-local anomalie missing(A4a0_7) & (`univers')
+local anomalie missing(A4a0_7__1) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "A4a0_7 : reponse manquante" if `anomalie'
-    export excel `contexte' A4a0_7 commentaire using "$document/SA/A4a0_7_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' A4a0_7__* commentaire using "$document/SA/A4a0_7_Manquants.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SA A4a0_7 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie !missing(A4a0_7) & !(`univers')
+local anomalie !missing(A4a0_7__1) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "A4a0_7 : reponse hors univers" if `anomalie'
-    export excel `contexte' A4a0_7 commentaire using "$document/SA/A4a0_7_saut.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' A4a0_7__* commentaire using "$document/SA/A4a0_7_saut.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SA A4a0_7 2 questionnaire `n'
 *Etape3: Domaine
-local anomalie !missing(A4a0_7) & !inlist(A4a0_7,1,2,3,4,5,9998)
-count if `anomalie'
-local n = r(N)
-if r(N)>0 {
-    replace commentaire = "A4a0_7 : modalite hors domaine" if `anomalie'
-    export excel `contexte' A4a0_7 commentaire using "$document/SA/A4a0_7_domaine.xlsx" if `anomalie', firstrow(variables) replace
-    replace commentaire = ""
+local n = 0
+foreach v of varlist A4a0_7__* {
+    count if !missing(`v') & !inlist(`v',0,1)
+    local n = `n' + r(N)
 }
 bilan_ajout SA A4a0_7 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
 *********A4a0_7_AUT. Autre à préciser
-* Univers (questionnaire) : permission==1 && A4a0_7==4
-local univers (permission==1) & (A4a0_7==4)
+* Univers (questionnaire) : permission==1 && A4a0_7.Contains(4)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (A4a0_7==4))) | (inlist(version_questionnaire,2) & ((permission==1) & ((A4a0_7__4==1))))
 *Etape1: Valeurs manquantes
 local anomalie A4a0_7_AUT=="" & (`univers')
 count if `anomalie'
@@ -881,8 +879,9 @@ if r(N)>0 {
 bilan_ajout SA A4a0_8 4 metier_propose `n'
 
 *********A4a. Tenez-vous une note personnelle ou comptabilité non détaillée pour votre activité ?
-* Univers (questionnaire) : permission==1 && A4a0_7==3 || A4a0_7==4 || A4a0_7==5
-local univers (permission==1) & (A4a0_7==3 | A4a0_7==4 | A4a0_7==5)
+* Univers (questionnaire) : permission==1 && A4a0_7.Contains(3) || A4a0_7.Contains(4) || A4a0_7.Contains(5)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (A4a0_7==3 | A4a0_7==4 | A4a0_7==5))) | (inlist(version_questionnaire,2) & ((permission==1) & ((A4a0_7__3==1) | (A4a0_7__4==1) | (A4a0_7__5==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(A4a) & (`univers')
 count if `anomalie'
@@ -1619,5 +1618,5 @@ bilan_ajout SA HHA_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop C1 K1 R11_0 R12 R2a R2b cle_UPI interview__status permission
+cap drop A4a0_7 C1 K1 R11_0 R12 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SA_caracteristiques.dta", replace

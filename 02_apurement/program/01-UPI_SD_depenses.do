@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SD_depenses.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(Activites__1 Activites__2 Activites__3 Activites__4 Activites__5 Activites__6 Activites__7 Activites__8 K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(Activites__1 Activites__2 Activites__3 Activites__4 Activites__5 Activites__6 Activites__7 Activites__8 K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||DEPENSES ET CHARGES******************
 
@@ -691,7 +691,7 @@ bilan_ajout SD HHD_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop Activites__1 Activites__2 Activites__3 Activites__4 Activites__5 Activites__6 Activites__7 Activites__8 K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__1 Activites__2 Activites__3 Activites__4 Activites__5 Activites__6 Activites__7 Activites__8 K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SD_depenses.dta", replace
 
 
@@ -705,7 +705,7 @@ else use "$standard_annexe/ROSTER_Intrant_agricole.dta", clear
 isid interview__key Intrant_agricole__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__1 HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__1 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD Intrant_agricole 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -721,7 +721,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Intrant_agricole__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Intrant_agricole__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D1A2_quantite. D1A2. Quelle est la quantité totale de %rostertitle% utilisée durant les « 12 derniers mois » ?
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(1)
@@ -1168,7 +1168,7 @@ bilan_ajout SD D1A8x 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__1 HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__1 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Intrant_agricole.dta", replace
 
 
@@ -1182,7 +1182,7 @@ else use "$standard_annexe/ROSTER_Intrants_elevage.dta", clear
 isid interview__key Intrants_elevage__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__2 HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__2 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD Intrants_elevage 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1198,7 +1198,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Intrants_elevage__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Intrants_elevage__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D1B2. Combien avez-vous dépensé pour l’alimentation de « %rostertitle% » au cours de « 12 derniers mois » ?
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(2)
@@ -1417,7 +1417,7 @@ bilan_ajout SD D1B7 3 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__2 HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__2 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Intrants_elevage.dta", replace
 
 
@@ -1431,7 +1431,7 @@ else use "$standard_annexe/ROSTER_Prod_aquaculture.dta", clear
 isid interview__key Prod_aquaculture__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__3 D1C HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__3 D1C HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD Prod_aquaculture 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1447,7 +1447,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_aquaculture__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_aquaculture__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D1C2. Combien avez-vous dépensé pour l’acquisition d'alevin de « %rostertitle% » au cours des « 12 derniers mois » ?
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(3) && D1C==1
@@ -1702,7 +1702,7 @@ bilan_ajout SD D1C8 3 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__3 D1C HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__3 D1C HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_aquaculture.dta", replace
 
 
@@ -1716,7 +1716,7 @@ else use "$standard_annexe/ROSTER_Prod_peche_continentale.dta", clear
 isid interview__key Prod_peche_continentale__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__4 D1D1 HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__4 D1D1 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD Prod_peche_continentale 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1732,7 +1732,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Prod_peche_continentale__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Prod_peche_continentale__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D1D2. Combien dépensez-vous en CARBURANT lors d'une sortie de pêche normale de « %rostertitle% » ?
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(4) && D1D1==1
@@ -1915,7 +1915,7 @@ bilan_ajout SD D1D6 3 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__4 D1D1 HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__4 D1D1 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Prod_peche_continentale.dta", replace
 
 
@@ -1929,7 +1929,7 @@ else use "$standard_annexe/ROSTER_Intrants_sylviculture.dta", clear
 isid interview__key Intrants_sylviculture__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__5 HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__5 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD Intrants_sylviculture 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1945,7 +1945,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Intrants_sylviculture__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Intrants_sylviculture__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D1E2_quantite. D1E2_quantité. Quelle est la quantité totale de « %rostertitle% » utilisée durant les « 12 derniers mois » ?
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(5)
@@ -2448,7 +2448,7 @@ bilan_ajout SD D1E8x 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__5 HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__5 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Intrants_sylviculture.dta", replace
 
 
@@ -2462,7 +2462,7 @@ else use "$standard_annexe/ROSTER_matieres_premires_industrie.dta", clear
 isid interview__key matieres_premires_industrie__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__6 HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__6 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD matieres_premires_industrie 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -2478,7 +2478,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key matieres_premires_industrie__id D1a_liste cle_UPI R2b R2a K1 interview__status
+local contexte interview__key matieres_premires_industrie__id D1a_liste cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D1b_1. D1b. Périodicité de dépenses pour acquérir les matières premières de %rostertitle%
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(6)
@@ -2858,7 +2858,7 @@ bilan_ajout SD D1i_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__6 HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__6 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_matieres_premires_industrie.dta", replace
 
 
@@ -2872,7 +2872,7 @@ else use "$standard_annexe/ROSTER_Dep_produits_commerce.dta", clear
 isid interview__key Dep_produits_commerce__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__7 HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__7 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD Dep_produits_commerce 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -2888,7 +2888,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Dep_produits_commerce__id D2A_liste cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Dep_produits_commerce__id D2A_liste cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D2b. Périodicité
 * Question prechargee ou masquee (non posee par l'agent) : pas de controle de remplissage.
@@ -3161,7 +3161,7 @@ bilan_ajout SD D2i_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__7 HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__7 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Dep_produits_commerce.dta", replace
 
 
@@ -3175,7 +3175,7 @@ else use "$standard_annexe/ROSTER_Dep_produits_services.dta", clear
 isid interview__key Dep_produits_services__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__8 HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(Activites__8 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD Dep_produits_services 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -3191,7 +3191,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Dep_produits_services__id D3a_liste cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Dep_produits_services__id D3a_liste cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D3b. Périodicité de dépenses pour acquérir les matières premiières de %rostertitle%
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(8)
@@ -3571,7 +3571,7 @@ bilan_ajout SD D3i_AUT 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop Activites__8 HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop Activites__8 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Dep_produits_services.dta", replace
 
 
@@ -3585,7 +3585,7 @@ else use "$standard_annexe/ROSTER_charges_fixes.dta", clear
 isid interview__key charges_fixes__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(HHD_debut K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(D3__19 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SD charges_fixes 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -3601,11 +3601,12 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key charges_fixes__id cle_UPI R2b R2a K1 interview__status
+local contexte interview__key charges_fixes__id cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D3b_1. D3b. Périodicité
-* Univers (questionnaire) : permission==1 && HHD_debut!=null
-local univers (permission==1) & (HHD_debut!="")
+* Univers (questionnaire) : permission==1 && HHD_debut!=null && !D3.Contains(19)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!=""))) | (inlist(version_questionnaire,2) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(D3b_1) & (`univers')
 count if `anomalie'
@@ -3640,8 +3641,9 @@ bilan_ajout SD D3b_1 3 questionnaire `n'
 * RAS
 
 *********D3b_Aut. ? Précisez l'autre périodicité
-* Univers (questionnaire) : permission==1 && HHD_debut!=null && D3b_1==9
-local univers (permission==1) & (HHD_debut!="") & (D3b_1==9)
+* Univers (questionnaire) : permission==1 && HHD_debut!=null && !D3.Contains(19) && D3b_1==9
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!="") & (D3b_1==9))) | (inlist(version_questionnaire,2) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1)) & (D3b_1==9)))
 *Etape1: Valeurs manquantes
 local anomalie D3b_Aut=="" & (`univers')
 count if `anomalie'
@@ -3668,8 +3670,9 @@ bilan_ajout SD D3b_Aut 2 questionnaire `n'
 * RAS
 
 *********D3f_1. Valeur (FCFA)
-* Univers (questionnaire) : permission==1 && HHD_debut!=null
-local univers (permission==1) & (HHD_debut!="")
+* Univers (questionnaire) : permission==1 && HHD_debut!=null && !D3.Contains(19)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!=""))) | (inlist(version_questionnaire,2) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(D3f_1) & (`univers')
 count if `anomalie'
@@ -3712,5 +3715,5 @@ if r(N)>0 {
 bilan_ajout SD D3f_1 4 metier_propose `n'
 
 cap drop commentaire _nb _lib _coche
-cap drop HHD_debut K1 R2a R2b cle_UPI interview__status permission
+cap drop D3__19 HHD_debut K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_charges_fixes.dta", replace

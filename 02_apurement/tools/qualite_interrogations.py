@@ -8,8 +8,8 @@ Usage (depuis la racine du dépôt) :
     python 02_apurement/tools/qualite_interrogations.py --donnees <dossier export STATA> \
         --paradonnees <dossier export Paradata> --tirage <Base_UPI_tiree.dta> --sortie <fichier.xlsx>
 
-Sans argument, le script prend l'export le plus récent de data/entrees/survey_data et de
-data/entrees/para_data. Les seuils d'alerte sont regroupés dans SEUILS : ce sont des
+Sans argument, le script prend le dernier lot d'exports de data/entrees/survey_data et de
+data/entrees/para_data, toutes versions du questionnaire réunies (voir exports.py). Les seuils d'alerte sont regroupés dans SEUILS : ce sont des
 propositions (metier_propose), à ajuster avec l'équipe de supervision.
 """
 from __future__ import annotations
@@ -23,6 +23,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from exports import lot_donnees, lot_paradonnees, version  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
@@ -43,15 +46,21 @@ SECTIONS = ["A", "B", "C", "D", "E", "G", "H", "I", "J", "DI", "K"]
 NSP = {8888, 9998}
 
 
-def dernier_export(dossier: Path) -> Path:
-    candidats = sorted(p for p in dossier.iterdir() if p.is_dir())
-    if not candidats:
-        sys.exit(f"Aucun export dans {dossier}")
-    return candidats[-1]
-
-
 def lire_dta(chemin: Path, **kw) -> pd.DataFrame:
     return pd.read_stata(chemin, convert_categoricals=False, **kw)
+
+
+def lire_lot(dossiers: list[Path], fichier: str) -> pd.DataFrame:
+    """Empile le même fichier de chaque version du questionnaire (un dossier d'export par version)."""
+    tables = []
+    for d in dossiers:
+        if (d / fichier).is_file():
+            t = lire_dta(d / fichier)
+            if len(t):
+                tables.append(t.assign(version_questionnaire=version(d)))
+    if not tables:
+        return lire_dta(dossiers[-1] / fichier).assign(version_questionnaire=version(dossiers[-1]))
+    return pd.concat(tables, ignore_index=True)
 
 
 def libelles(chemin: Path, variable: str) -> dict:
@@ -86,8 +95,9 @@ def similarite_nom(a: str, b: str) -> float:
 
 
 # --------------------------------------------------------------------------- paradonnées
-def analyse_paradonnees(chemin: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
-    p = pd.read_csv(chemin / "paradata.tab", sep="\t", dtype=str, encoding="utf-8-sig").fillna("")
+def analyse_paradonnees(dossiers: list[Path]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    p = pd.concat([pd.read_csv(d / "paradata.tab", sep="\t", dtype=str, encoding="utf-8-sig") for d in dossiers],
+                  ignore_index=True).fillna("")
     p["t"] = pd.to_datetime(p["timestamp_utc"], errors="coerce")
     decalage = pd.to_timedelta(p["tz_offset"].where(p["tz_offset"] != "", "00:00:00"))
     p["t_local"] = p["t"] + decalage
@@ -133,9 +143,10 @@ def analyse_paradonnees(chemin: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 # --------------------------------------------------------------------------- données
-def analyse(donnees: Path, paradonnees: Path, tirage: Path | None) -> dict[str, pd.DataFrame]:
-    m = lire_dta(donnees / "ENE_UPI_2026.dta")
-    diag = lire_dta(donnees / "interview__diagnostics.dta")
+def analyse(donnees: list[Path], paradonnees: list[Path], tirage: Path | None) -> dict[str, pd.DataFrame]:
+    principal = max((f for f in donnees[-1].glob("*.dta") if "__" not in f.name), key=lambda f: f.stat().st_size).name
+    m = lire_lot(donnees, principal)
+    diag = lire_lot(donnees, "interview__diagnostics.dta")
     par, evenements = analyse_paradonnees(paradonnees)
     m = m.merge(par, on="interview__id", how="left").merge(
         diag[["interview__id", "n_questions_unanswered", "entities__errors", "questions__comments"]], on="interview__id", how="left")
@@ -179,7 +190,7 @@ def analyse(donnees: Path, paradonnees: Path, tirage: Path | None) -> dict[str, 
                "n_produits_industrie": "Prod_industrie", "n_charges": "charges_fixes", "n_achats_commerce": "Dep_produits_commerce"}
     tailles = {}
     for nom, fichier in rosters.items():
-        r = lire_dta(donnees / f"{fichier}.dta")
+        r = lire_lot(donnees, f"{fichier}.dta")
         tailles[fichier] = r
         m[nom] = m["interview__key"].map(r.groupby("interview__key").size()).fillna(0).astype(int)
     m["effectif_incoherent"] = m["permission"].eq(1) & m["A8b"].notna() & (m["A8b"] != m["n_employes_listes"])
@@ -227,11 +238,11 @@ def analyse(donnees: Path, paradonnees: Path, tirage: Path | None) -> dict[str, 
                "hors_liste", "rattachement_incertain", "doublon_upi"]
     m["n_alertes"] = m[alertes].sum(axis=1)
 
-    equipes = libelles(donnees / "ENE_UPI_2026.dta", "R2b")
+    equipes = libelles(donnees[-1] / principal, "R2b")
     m["equipe"] = m["R2b"].map(equipes).fillna(m["R2b"].astype("string"))
 
     # ---- tableaux
-    identite = ["interview__key", "cle_UPI", "equipe", "agent", "nom_upi", "resultat", "K1", "interview__status"]
+    identite = ["interview__key", "cle_UPI", "version_questionnaire", "equipe", "agent", "nom_upi", "resultat", "K1", "interview__status"]
     entretiens = m[identite + ["R3", "heure_debut_locale", "duree_declaree_min", "duree_active_min", "n_pauses_longues",
                                "n_jours_saisie", "n_reponses", "n_reponses_supprimees", "n_reponses_apres_cloture", "n_questions_modifiees",
                                "mediane_s_par_reponse", "part_reponses_rapides", "n_questions_unanswered", "entities__errors",
@@ -284,14 +295,14 @@ def analyse(donnees: Path, paradonnees: Path, tirage: Path | None) -> dict[str, 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--donnees", type=Path)
-    ap.add_argument("--paradonnees", type=Path)
+    ap.add_argument("--donnees", type=Path, nargs="+", help="dossier(s) d'export, un par version du questionnaire")
+    ap.add_argument("--paradonnees", type=Path, nargs="+")
     ap.add_argument("--tirage", type=Path, default=RACINE / "data/sorties/tirage/2026/Base_UPI_tiree.dta")
     ap.add_argument("--sortie", type=Path)
     a = ap.parse_args()
-    donnees = a.donnees or dernier_export(RACINE / "data/entrees/survey_data")
-    paradonnees = a.paradonnees or dernier_export(RACINE / "data/entrees/para_data")
-    sortie = a.sortie or RACINE / "data/sorties/qualite" / f"qualite_interrogations_{donnees.name[-14:]}.xlsx"
+    donnees = a.donnees or lot_donnees()
+    paradonnees = a.paradonnees or lot_paradonnees()
+    sortie = a.sortie or RACINE / "data/sorties/qualite" / f"qualite_interrogations_{donnees[-1].name[-14:]}.xlsx"
     tables = analyse(donnees, paradonnees, a.tirage)
     sortie.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(sortie) as xl:

@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SG_difficultes.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||DIFFICULTES ET PERSPECTIVES******************
 
@@ -567,5 +567,5 @@ bilan_ajout SG HHG_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop K1 R2a R2b cle_UPI interview__status permission
+cap drop K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SG_difficultes.dta", replace

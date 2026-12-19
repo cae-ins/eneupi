@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SJ_migrants.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||MIGRANTS******************
 
@@ -187,8 +187,9 @@ if r(N)>0 {
 bilan_ajout SJ J1 4 questionnaire `n'
 
 *********J2. Pourquoi n’avez-vous pas embauché de travailleur étranger, au cours des douze derniers mois ?
-* Univers (questionnaire) : permission==1 && !J1.Contains(2)
-local univers (permission==1) & (!(J1__2==1))
+* Univers (questionnaire) : permission==1 && !J1.Contains(1)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (!(J1__2==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & (!(J1__1==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(J2) & (`univers')
 count if `anomalie'
@@ -251,8 +252,9 @@ bilan_ajout SJ J2_AUT 2 questionnaire `n'
 * RAS
 
 *********J3. Pourquoi avez-vous embauché un travailleur étranger, au cours des douze derniers mois ? (Raison principale)
-* Univers (questionnaire) : permission==1 && J1.Contains(2)
-local univers (permission==1) & ((J1__2==1))
+* Univers (questionnaire) : permission==1 && J1.Contains(1)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((J1__2==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((J1__1==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(J3) & (`univers')
 count if `anomalie'
@@ -343,5 +345,5 @@ bilan_ajout SJ HHJ_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop K1 R2a R2b cle_UPI interview__status permission
+cap drop K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SJ_migrants.dta", replace

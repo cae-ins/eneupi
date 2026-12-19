@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SDI_rappel.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||ACCORD POUR UN RAPPEL DE VERIFICATION******************
 
@@ -165,8 +165,9 @@ bilan_ajout SDI DI2A_2 3 questionnaire `n'
 * RAS
 
 *********DI2B. À quel numéro pouvons-nous vous joindre ? CONTACT 2
-* Univers (questionnaire) : permission==1 && DI2A_2==2 && DI1==1
-local univers (permission==1) & (DI2A_2==2 & DI1==1)
+* Univers (questionnaire) : permission==1 && DI2A_2==1 && DI1==1
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (DI2A_2==2 & DI1==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (DI2A_2==1 & DI1==1)))
 *Etape1: Valeurs manquantes
 local anomalie DI2B=="" & (`univers')
 count if `anomalie'
@@ -221,5 +222,5 @@ bilan_ajout SDI HHDI_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop K1 R2a R2b cle_UPI interview__status permission
+cap drop K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SDI_rappel.dta", replace

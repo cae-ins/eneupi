@@ -13,7 +13,7 @@ capture mkdir "$codification/autres"
 ///////////////////////// FICHIER PRINCIPAL /////////////////////////
 use "$brute_upi_work", clear
 
-foreach var of varlist UPI_3_AUT R7a_AUT A2a_AUT A2b1_AUT A2b2_AUT A4a0_2_AUT A4a0_7_AUT A4b_AUT A7_AUT A9a_AUT B14X C1B1X C1C1x C3a_AUT D1A1x D1B1x D1E1x E1b_AUT E1c_Aut E2a_AUT G1a_AUT G1b_AUT G2_AUT G3b_AUT G4_AUT G6_AUT H2c_AUT H3a_AUT H4_AUT H5b_AUT H6b_AUT H6c_AUT H7b_AUT H8c_AUT H8d_AUT H8g_AUT H11a_AUT I3_AUT I5_AUT I6c_AUT I6d_AUT J2_AUT J3_AUT K1_AUT {
+foreach var of varlist UPI_3_AUT R7a_AUT A2a_AUT A2b1_AUT A2b2_AUT A4a0_2_AUT A4a0_7_AUT A4b_AUT A7_AUT A9a_AUT B14X C1B1X C1C1x C1DC1_AUT C1E1_AUT C3a_AUT D1A1x D1B1x D1E1x E1b_AUT E1c_Aut E2a_AUT G1a_AUT G1b_AUT G2_AUT G3b_AUT G4_AUT G6_AUT H2c_AUT H3a_AUT H4_AUT H5b_AUT H6b_AUT H6c_AUT H7b_AUT H8c_AUT H8d_AUT H8g_AUT H11a_AUT I3_AUT I5_AUT I6c_AUT I6d_AUT J2_AUT J3_AUT K1_AUT {
     replace `var' = strtrim(`var')
     replace `var' = "" if `var' == "##N/A##"
 }
@@ -90,13 +90,9 @@ if !_rc {
 count if A4a0_7_AUT != ""
 local n = r(N)
 if r(N)>0 {
-    export excel interview__key cle_UPI R2b R2a A1 A4a0_7 A4a0_7_AUT using "$document/autres/A4a0_7_AUT_Aut.xlsx" if A4a0_7_AUT != "", firstrow(variables) replace
+    export excel interview__key cle_UPI R2b R2a A1 A4a0_7__* A4a0_7_AUT using "$document/autres/A4a0_7_AUT_Aut.xlsx" if A4a0_7_AUT != "", firstrow(variables) replace
 }
 bilan_ajout AUT A4a0_7_AUT 0 donnees `n'
-capture confirm file "$codification/autres/A4a0_7_AUT_recode.xlsx"
-if !_rc {
-    integrer_recodage_autre A4a0_7_AUT A4a0_7
-}
 
 * A4b_AUT : precision de A4b
 count if A4b_AUT != ""
@@ -157,6 +153,22 @@ if r(N)>0 {
     export excel interview__key cle_UPI R2b R2a A1 C1C1__* C1C1x using "$document/autres/C1C1x_Aut.xlsx" if C1C1x != "", firstrow(variables) replace
 }
 bilan_ajout AUT C1C1x 0 donnees `n'
+
+* C1DC1_AUT : precision de C1DC1
+count if C1DC1_AUT != ""
+local n = r(N)
+if r(N)>0 {
+    export excel interview__key cle_UPI R2b R2a A1 C1DC1__* C1DC1_AUT using "$document/autres/C1DC1_AUT_Aut.xlsx" if C1DC1_AUT != "", firstrow(variables) replace
+}
+bilan_ajout AUT C1DC1_AUT 0 donnees `n'
+
+* C1E1_AUT : precision de C1E1
+count if C1E1_AUT != ""
+local n = r(N)
+if r(N)>0 {
+    export excel interview__key cle_UPI R2b R2a A1 C1E1__* C1E1_AUT using "$document/autres/C1E1_AUT_Aut.xlsx" if C1E1_AUT != "", firstrow(variables) replace
+}
+bilan_ajout AUT C1E1_AUT 0 donnees `n'
 
 * C3a_AUT : precision de C3a
 count if C3a_AUT != ""
@@ -471,6 +483,39 @@ if !_rc {
 }
 
 save_brute_upi_safe
+
+///////////////////////// ROSTER liste_parcelle /////////////////////////
+use "$datain_brute/liste_parcelle.dta", clear
+merge m:1 interview__key using "$brute_upi_work", keepusing(cle_UPI R2b R2a A1) keep(master match) nogenerate
+
+foreach var of varlist C1A4x C1A5x C1A6x {
+    replace `var' = strtrim(`var')
+    replace `var' = "" if `var' == "##N/A##"
+}
+
+* C1A4x : precision de C1A4
+count if C1A4x != ""
+local n = r(N)
+if r(N)>0 {
+    export excel interview__key liste_parcelle__id C1A2 cle_UPI R2b R2a A1 C1A4 C1A4x using "$document/autres/C1A4x_Aut.xlsx" if C1A4x != "", firstrow(variables) replace
+}
+bilan_ajout AUT C1A4x 0 donnees `n'
+
+* C1A5x : precision de C1A5
+count if C1A5x != ""
+local n = r(N)
+if r(N)>0 {
+    export excel interview__key liste_parcelle__id C1A2 cle_UPI R2b R2a A1 C1A5 C1A5x using "$document/autres/C1A5x_Aut.xlsx" if C1A5x != "", firstrow(variables) replace
+}
+bilan_ajout AUT C1A5x 0 donnees `n'
+
+* C1A6x : precision de C1A6
+count if C1A6x != ""
+local n = r(N)
+if r(N)>0 {
+    export excel interview__key liste_parcelle__id C1A2 cle_UPI R2b R2a A1 C1A6 C1A6x using "$document/autres/C1A6x_Aut.xlsx" if C1A6x != "", firstrow(variables) replace
+}
+bilan_ajout AUT C1A6x 0 donnees `n'
 
 ///////////////////////// ROSTER Prod_agricole /////////////////////////
 use "$datain_brute/Prod_agricole.dta", clear

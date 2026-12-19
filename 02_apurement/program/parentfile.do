@@ -64,20 +64,38 @@ global standard_annexe  "$folderpath/data/sorties/apurement/rosters"
 global document         "$folderpath/data/sorties/apurement/document"
 global tirage_upi       "$folderpath/data/sorties/tirage/$cycle/Base_UPI_tiree.dta"
 
-* Export Survey Solutions à apurer : ENEUPI_EXPORT (nom du dossier) si défini,
-* sinon le dernier dossier de data/entrees/survey_data par ordre alphabétique
-* (les noms se terminent par l'horodatage de l'export).
-global export_ss : env ENEUPI_EXPORT
-if "$export_ss" == "" {
+* Exports Survey Solutions à apurer. Un export porte sur UNE version du questionnaire :
+* si le questionnaire a été republié en cours de collecte, il y a un dossier par version
+* (ENE_UPI_2026_1_STATA_..., ENE_UPI_2026_2_STATA_...), réunis à l'initialisation.
+*   - ENEUPI_EXPORT si défini : un ou plusieurs noms de dossiers séparés par des espaces ;
+*   - sinon le dernier « lot » de data/entrees/survey_data : tous les dossiers qui portent
+*     l'horodatage final le plus récent (14 derniers caractères, ex. 20261219T1026Z).
+global exports_ss : env ENEUPI_EXPORT
+if "$exports_ss" == "" {
 	local exports : dir "$datain/survey_data" dirs "*", respectcase
-	local exports : list sort exports
 	local nb : word count `exports'
 	if `nb' == 0 {
 		display as error "Aucun export Survey Solutions dans $datain/survey_data"
 		exit 601
 	}
-	global export_ss : word `nb' of `exports'
+	local dernier ""
+	foreach e of local exports {
+		local h = substr("`e'", -14, 14)
+		if "`h'" > "`dernier'" local dernier "`h'"
+	}
+	local lot ""
+	foreach e of local exports {
+		if substr("`e'", -14, 14) == "`dernier'" local lot `lot' `e'
+	}
+	global exports_ss `lot'
 }
+* Du plus ancien au plus récent (ordre alphabétique = ordre des versions jusqu'à la version 9).
+* Le dernier dossier est la version de référence : ses libellés et l'ordre de ses variables priment.
+local lot $exports_ss
+local lot : list sort lot
+global exports_ss `lot'
+global nb_exports : word count $exports_ss
+global export_ss : word $nb_exports of $exports_ss
 global datain_staging "$datain/survey_data/$export_ss"
 
 * Fichier principal de l'export (une ligne par entretien)
@@ -85,7 +103,7 @@ global brute_upi_source_name : env ENEUPI_FICHIER_PRINCIPAL
 if "$brute_upi_source_name" == "" global brute_upi_source_name "ENE_UPI_$cycle.dta"
 global brute_upi_work "$datain_brute/$brute_upi_source_name"
 
-display as text "Racine : $folderpath | cycle : $cycle | export : $export_ss"
+display as text "Racine : $folderpath | cycle : $cycle | export(s) : $exports_ss"
 
 local today=c(current_date)
 global date="`today'"

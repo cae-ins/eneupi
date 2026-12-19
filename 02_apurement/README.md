@@ -43,6 +43,22 @@ conditions d'activation, modalités, validations. Ne pas les modifier à la main
 vraisemblance s'ajoutent dans le dictionnaire `REGLES` du générateur, avec leur source
 (`questionnaire` ou `metier_propose`), puis on régénère. À refaire quand le questionnaire change de version.
 
+## Versions du questionnaire
+
+Un export Survey Solutions porte sur une seule version du questionnaire. Quand il est republié en cours
+de collecte, les entretiens se répartissent entre les versions :
+
+- `telecharger_export.py` exporte toutes les versions sous le même horodatage (un « lot ») et supprime
+  du disque les exports précédents (`--garder-anciens` pour les conserver) ;
+- `00-initialisation_brute_depuis_staging.do` empile les fichiers des versions du lot ; la variable
+  `version_questionnaire` dit de quelle version vient chaque entretien ; une variable passée de texte à
+  nombre prend le type de la version la plus récente ;
+- `generer_sections.py` lit le questionnaire de chaque version du lot : un entretien n'est contrôlé
+  qu'avec les conditions de sa version. **À relancer dès qu'une nouvelle version apparaît.**
+
+Pour des exports faits à la main (horodatages différents), lister les dossiers dans `ENEUPI_EXPORT`
+(et `ENEUPI_PARADATA`), séparés par des espaces.
+
 ## Points propres à l'ENE-UPI
 
 - **Formalité.** Correspondance avec la règle de l'ENE-M : EP14b → `A4a0_1`, EP20 → `A4a0_3`,

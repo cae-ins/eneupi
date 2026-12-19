@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SI_securite_sociale.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(A8b K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(A8b K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||SECURITE SOCIALE******************
 
@@ -236,7 +236,7 @@ bilan_ajout SI I3_AUT 2 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
-*********I4. Pour un tel système de cotisation sociale et de protection, quel montant mensuel maximal par personne souhaiteriez-vous cotiser ?
+*********I4. Pour un tel système de cotisation sociale et de protection, quel montant maximal par personne souhaiteriez-vous cotiser ?
 * Univers (questionnaire) : permission==1 && I1.InList(1,2)
 local univers (permission==1) & (inlist(I1,1,2))
 *Etape1: Valeurs manquantes
@@ -442,8 +442,9 @@ bilan_ajout SI I5b 3 questionnaire `n'
 * RAS
 
 *********I5c. Combien payez-vous par mois pour votre souscription au RSTI ?
-* Univers (questionnaire) : permission==1
-local univers (permission==1)
+* Univers (questionnaire) : permission==1 && I5b==1
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (I5b==1)))
 *Etape1: Valeurs manquantes
 local anomalie missing(I5c) & (`univers')
 count if `anomalie'
@@ -602,8 +603,9 @@ if r(N)>0 {
 bilan_ajout SI I6c 4 metier_propose `n'
 
 *********I6c_AUT. Préciser l'autre
-* Univers (questionnaire) : permission==1 && I6c==9
-local univers (permission==1) & (I6c==9)
+* Univers (questionnaire) : permission==1 && I6c==8
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (I6c==9))) | (inlist(version_questionnaire,2) & ((permission==1) & (I6c==8)))
 *Etape1: Valeurs manquantes
 local anomalie I6c_AUT=="" & (`univers')
 count if `anomalie'
@@ -663,8 +665,9 @@ bilan_ajout SI I6d 3 questionnaire `n'
 * RAS
 
 *********I6d_AUT. Préciser les autres raisons
-* Univers (questionnaire) : permission==1 && I6d.ContainsAny(8)
-local univers (permission==1) & ((0))
+* Univers (questionnaire) : permission==1 && I6d.ContainsAny(9)
+* La condition differe selon la version du questionnaire : univers etabli version par version.
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((0)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((I6d__9==1))))
 *Etape1: Valeurs manquantes
 local anomalie I6d_AUT=="" & (`univers')
 count if `anomalie'
@@ -799,5 +802,5 @@ bilan_ajout SI HHI_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop A8b K1 R2a R2b cle_UPI interview__status permission
+cap drop A8b K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SI_securite_sociale.dta", replace

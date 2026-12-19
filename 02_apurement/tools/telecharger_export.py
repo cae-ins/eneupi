@@ -13,7 +13,9 @@ Pour chaque type demandé, le script :
     python 02_apurement/tools/telecharger_export.py --lister        # travaux d'export déjà sur le serveur
 
 Un export neuf est créé à chaque fois : le serveur garde les anciens, mais les réutiliser donnerait
-des données périmées. Les exports passent par la file d'attente du serveur, commune à l'interface web.
+des données périmées. Une fois le téléchargement réussi, les exports précédents sont supprimés du
+disque (pas du serveur), sauf avec --garder-anciens : il ne reste que le lot du jour, toutes versions
+du questionnaire sous le même horodatage. L'apurement réunit ensuite les versions. Les exports passent par la file d'attente du serveur, commune à l'interface web.
 
 Identifiants dans .env (voir .env.example) : SUSO_URL, SUSO_WORKSPACE, SUSO_API_USER, SUSO_API_PASSWORD.
 Facultatifs : SUSO_QUESTIONNAIRE (identifiant « guid$version » pour n'exporter qu'une version ; sinon toutes
@@ -97,7 +99,8 @@ def nombre_entretiens(dossier: Path) -> int:
     return len(pd.read_stata(max(principaux, key=lambda f: f.stat().st_size), columns=["interview__key"]))
 
 
-def exporter(api, client, identifiant: str, prefixe: str, type_export: str, statut: str, delai: int, mot_de_passe: str | None) -> Path:
+def exporter(api, client, identifiant: str, prefixe: str, type_export: str, statut: str, delai: int, mot_de_passe: str | None,
+             horodatage: str) -> Path:
     from ssaw.models import ExportJob
 
     # 1. créer le travail d'export
@@ -116,7 +119,6 @@ def exporter(api, client, identifiant: str, prefixe: str, type_export: str, stat
         sys.exit(f"[{type_export}] export non abouti : état {job.export_status}, erreur : {job.error}")
     print(f"[{type_export}] terminé en {time.time() - debut:.0f} s")
     # 3. télécharger l'archive par le lien renvoyé par le serveur
-    horodatage = datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
     dossier = RACINE / "data/entrees" / DESTINATIONS[type_export] / f"{prefixe}_{type_export}_{statut}_{horodatage}"
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / "export.zip"
@@ -139,6 +141,8 @@ def main() -> None:
     ap.add_argument("--cycle", default=os.environ.get("ENEUPI_CYCLE", "2026"))
     ap.add_argument("--delai", type=int, default=900, help="attente maximale par export, en secondes")
     ap.add_argument("--lister", action="store_true", help="lister les travaux d'export du serveur, sans rien créer")
+    ap.add_argument("--garder-anciens", action="store_true", help="ne pas supprimer du disque les exports précédents")
+    ap.add_argument("--garder-vides", action="store_true", help="conserver l'export d'une version sans entretien")
     a = ap.parse_args()
 
     import ssaw
@@ -154,17 +158,28 @@ def main() -> None:
             for j in api.get_list(questionnaire_identity=identifiant):
                 print(f"n° {j.job_id:<6} {j.export_type:<9} {j.interview_status:<22} {j.export_status:<10} {j.start_date:%Y-%m-%d %H:%M} fichier={j.has_export_file}")
         return
+    # un seul horodatage pour toutes les versions : c'est lui qui fait d'elles un même lot (voir exports.py)
+    horodatage = datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
     dossiers = []
     for identifiant, prefixe in versions:
         for t in sorted(a.types, key=lambda x: x == "Paradata"):  # les données d'abord
-            dossier = exporter(api, client, identifiant, prefixe, t, a.statut, a.delai, env.get("SUSO_EXPORT_PASSWORD"))
-            if t != "Paradata" and nombre_entretiens(dossier) == 0:
+            dossier = exporter(api, client, identifiant, prefixe, t, a.statut, a.delai, env.get("SUSO_EXPORT_PASSWORD"), horodatage)
+            if t != "Paradata" and not a.garder_vides and nombre_entretiens(dossier) == 0:
                 # version sans entretien : on ne garde pas le dossier, sinon l'apurement (qui prend le dernier
                 # dossier par ordre alphabétique) tournerait sur un export vide
                 shutil.rmtree(dossier)
                 print(f"[{t}] {prefixe} : aucun entretien, dossier non conservé ; paradonnées non demandées.")
                 break
             dossiers.append(dossier)
+    if not dossiers:
+        sys.exit("Aucun export conservé : les exports précédents ne sont pas supprimés.")
+    # Le téléchargement a réussi : on ne garde sur le disque que le lot du jour. Les exports précédents
+    # sont supprimés, dans les seuls dossiers des types téléchargés (données, paradonnées).
+    if not a.garder_anciens:
+        for parent in {d.parent for d in dossiers}:
+            for ancien in sorted(p for p in parent.iterdir() if p.is_dir() and not p.name.endswith(horodatage)):
+                shutil.rmtree(ancien)
+                print(f"Ancien export supprimé : {parent.name}/{ancien.name}")
     print("\nExport prêt. Suite : cd 02_apurement\\program ; Stata /e do run.do ; puis les scripts de qualité et de rapport.")
     for d in dossiers:
         print("  ", d)

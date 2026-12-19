@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SH_conjoncture.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(A8b K1 R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(A8b K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||CONJONCTURES ET PERSPECTIVES******************
 
@@ -1408,7 +1408,7 @@ bilan_ajout SH HHH_fin 2 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop A8b K1 R2a R2b cle_UPI interview__status permission
+cap drop A8b K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SH_conjoncture.dta", replace
 
 
@@ -1422,7 +1422,7 @@ else use "$standard_annexe/ROSTER_Poste_New.dta", clear
 isid interview__key Poste_New__id
 
 cap drop _merge
-merge m:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission)
+merge m:1 interview__key using "$brute_upi_work", keepusing(K1 R2a R2b cle_UPI interview__status permission version_questionnaire)
 count if _merge==1
 bilan_ajout SH Poste_New 0 donnees `r(N)'   // lignes de roster sans entretien
 drop if _merge!=3
@@ -1438,7 +1438,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key Poste_New__id H1b cle_UPI R2b R2a K1 interview__status
+local contexte interview__key Poste_New__id H1b cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********H1c. Type de poste ?
 * Univers (questionnaire) : permission==1
@@ -1549,5 +1549,5 @@ bilan_ajout SH H1e 3 questionnaire `n'
 * RAS
 
 cap drop commentaire _nb _lib _coche
-cap drop K1 R2a R2b cle_UPI interview__status permission
+cap drop K1 R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_annexe/ROSTER_Poste_New.dta", replace

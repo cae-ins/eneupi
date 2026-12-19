@@ -17,8 +17,11 @@ Les do-files produits sont écrasés à chaque génération : toute règle durab
 REGLES (ou dans un do-file écrit à la main, hors 01-UPI_S*.do), pas dans les fichiers générés.
 
 Usage (depuis la racine du dépôt) :
-    python 02_apurement/tools/generer_sections.py                 # questionnaire du dernier export
-    python 02_apurement/tools/generer_sections.py --questionnaire <content.zip ou document.json>
+    python 02_apurement/tools/generer_sections.py                 # questionnaire(s) du dernier lot d'exports
+    python 02_apurement/tools/generer_sections.py --questionnaire <content.zip v1> [<content.zip v2> ...]
+
+Si le lot contient plusieurs versions du questionnaire, l'univers de chaque question est établi version
+par version (variable version_questionnaire).
 """
 from __future__ import annotations
 
@@ -48,7 +51,7 @@ SECTIONS = [  # (début du titre dans le questionnaire, code, nom de fichier, in
 ]
 # Rosters exportés dans le fichier d'un autre roster (même question déclencheuse)
 FICHIER_ROSTER = {"Intrants_aquaculture": "Prod_aquaculture", "Intrants_peche": "Prod_peche_continentale"}
-CONTEXTE = ["cle_UPI", "R2b", "R2a", "K1", "interview__status"]
+CONTEXTE = ["cle_UPI", "version_questionnaire", "R2b", "R2a", "K1", "interview__status"]
 SEUIL_INLIST = 40  # au-delà, le domaine est contrôlé par les libellés de valeurs
 
 
@@ -410,18 +413,19 @@ def export_garde(section: str, variable: str, etape: int, source: str, anomalie:
     ]
 
 
-def bloc_question(q: Question, tr: Traducteur, section: str) -> tuple[list[str], set[str]]:
+def bloc_question(q: Question, tr: Traducteur, section: str, univers_fn) -> tuple[list[str], set[str]]:
     texte = re.sub(rf"^{re.escape(q.nom)}\s*[.:]?\s*", "", q.texte, flags=re.I)
     L = [f"*********{q.nom}. {texte[:150]}"]
     refs: set[str] = set()
     if q.cache:
         L += ["* Question prechargee ou masquee (non posee par l'agent) : pas de controle de remplissage.", ""]
         return L, refs
-    univers, r = tr.univers([c for c in q.conditions if not re.fullmatch(r"\s*1\s*==\s*2\s*", c)])
+    univers, r, notes = univers_fn(q)
     refs |= r
     conds = " && ".join(c for c in q.conditions) or "aucune (question toujours posee)"
     L.append(f"* Univers (questionnaire) : {conds}")
-    if q.jamais:
+    L += notes
+    if univers == "0":
         L += ["* Question desactivee dans le questionnaire (condition 1==2) : toute reponse est hors univers.",
               "*Etape2: Coherence des sauts"]
         L += export_garde(section, q.nom, 2, "questionnaire", q.rempli(), f"{q.nom} : reponse a une question desactivee", q.liste_export(), f"{q.nom}_saut")
@@ -471,15 +475,67 @@ def autre_a_preciser(q: Question) -> str | None:
     return m.group(1) if m else None
 
 
-def generer(doc: dict) -> None:
-    questions, types, identifiants, calculees = parcourir(doc)
-    modalites = {q.nom: q.modalites for q in questions}
-    tr = Traducteur(types, modalites)
-    tr.colonnes = {c for q in questions for c in q.colonnes()} | {v for vs in calculees.values() for v in vs}
+def generer(docs: dict[int, dict]) -> None:
+    """docs : questionnaire de chaque version présente dans les données (numéro de version -> document.json).
+
+    Les sections, les modalités et l'ordre des variables suivent la version la plus récente. L'univers de
+    chaque question est en revanche établi version par version : un entretien n'est contrôlé qu'avec les
+    conditions du questionnaire qui l'a produit (variable version_questionnaire, créée à l'initialisation).
+    """
+    par_version = {}
+    for v, doc in sorted(docs.items()):
+        qs, types_v, identifiants_v, calculees_v = parcourir(doc)
+        tr_v = Traducteur(types_v, {q.nom: q.modalites for q in qs})
+        par_version[v] = {"questions": {q.nom: q for q in qs}, "tr": tr_v, "liste": qs, "identifiants": identifiants_v,
+                          "calculees": calculees_v, "types": types_v}
+    reference = max(par_version)
+    questions, types = par_version[reference]["liste"], par_version[reference]["types"]
+    identifiants, calculees, tr = par_version[reference]["identifiants"], par_version[reference]["calculees"], par_version[reference]["tr"]
     colonnes_fichier: dict[str | None, set[str]] = {f: set(v) for f, v in calculees.items()}
     for q in questions:
         colonnes_fichier.setdefault(q.fichier, set()).update(q.colonnes())
-    colonnes_principal = colonnes_fichier[None] | {"permission", "cle_UPI", "interview__status"}
+    # colonnes du fichier principal, toutes versions confondues (les fichiers des versions sont empilés)
+    colonnes_principal = {"permission", "cle_UPI", "interview__status", "version_questionnaire"}
+    for d in par_version.values():
+        colonnes_principal |= {c for q in d["liste"] if q.fichier is None for c in q.colonnes()} | d["calculees"].get(None, set())
+    tr.colonnes = colonnes_principal | {c for d in par_version.values() for q in d["liste"] for c in q.colonnes()} \
+        | {v for d in par_version.values() for vs in d["calculees"].values() for v in vs}
+
+    def univers_fn(q: Question) -> tuple[str, set[str], list[str]]:
+        """Univers de la question, par morceaux quand la condition change d'une version à l'autre."""
+        morceaux, refs = {}, set()
+        for v, d in par_version.items():
+            qv = d["questions"].get(q.nom)
+            if qv is None or qv.cache:
+                continue  # question absente (ou masquée) dans cette version : personne ne devait y répondre
+            if qv.jamais:
+                morceaux[v] = "0"
+                continue
+            morceaux[v], r = d["tr"].univers(qv.conditions)
+            refs |= r
+        if len(morceaux) == len(par_version) and len(set(morceaux.values())) == 1:
+            return morceaux[reference], refs, []
+        groupes: dict[str, list[int]] = {}
+        for v, e in morceaux.items():
+            groupes.setdefault(e, []).append(v)
+        univers = " | ".join(f"(inlist(version_questionnaire,{','.join(map(str, vs))}) & ({e}))" for e, vs in groupes.items() if e != "0") or "0"
+        absentes = [v for v in par_version if v not in morceaux]
+        notes = ["* La condition differe selon la version du questionnaire : univers etabli version par version."
+                 + (f" Question absente des versions {absentes}." if absentes else "")]
+        return univers, refs | {"version_questionnaire"}, notes
+
+    if len(par_version) > 1:
+        print(f"Versions du questionnaire : {sorted(par_version)} (référence : {reference})")
+        for v, d in par_version.items():
+            if v == reference:
+                continue
+            ref_q, anc_q = par_version[reference]["questions"], d["questions"]
+            print(f"  Version {v} -> {reference} : ajoutées {sorted(set(ref_q) - set(anc_q))}")
+            print(f"  Version {v} -> {reference} : supprimées {sorted(set(anc_q) - set(ref_q))}")
+            changees = sorted(n for n in set(ref_q) & set(anc_q) if ref_q[n].conditions != anc_q[n].conditions)
+            print(f"  Version {v} -> {reference} : condition modifiée {changees}")
+            modalites = sorted(n for n in set(ref_q) & set(anc_q) if ref_q[n].modalites != anc_q[n].modalites)
+            print(f"  Version {v} -> {reference} : modalités modifiées {modalites}")
     connues = set(REGLES)
     inconnues = connues - {q.nom for q in questions}
     if inconnues:
@@ -497,7 +553,7 @@ def generer(doc: dict) -> None:
         if principales[-1].type == "multi":
             derniere = f"{principales[-1].nom}__{principales[-1].modalites[-1]}"
         if code == "S0":
-            garder = f"interview__key - {derniere} sssys_irnd has__errors interview__status assignment__id"
+            garder = f"interview__key - {derniere} sssys_irnd has__errors interview__status assignment__id version_questionnaire"
         else:
             garder = f"interview__key interview__id {premiere} - {derniere}"
         standard += [f"***{code} : {intitule}", "preserve", f"    keep {garder}", f'    save "$datain_standard/{fichier}.dta", replace', "restore", ""]
@@ -508,10 +564,10 @@ def generer(doc: dict) -> None:
              f'use "$datain_standard/{fichier}.dta", clear', ""]
         corps, refs = [], set()
         for q in principales:
-            b, r = bloc_question(q, tr, code)
+            b, r = bloc_question(q, tr, code, univers_fn)
             corps += b
             refs |= r
-        propres = {c for q in principales for c in q.colonnes()} | ({"interview__status", "cle_UPI"} | calculees.get(None, set()) if code == "S0" else set())
+        propres = {c for q in principales for c in q.colonnes()} | ({"interview__status", "cle_UPI", "version_questionnaire"} | calculees.get(None, set()) if code == "S0" else set())
         appel = sorted((refs | set(CONTEXTE)) - propres)
         hors = [v for v in appel if v not in colonnes_principal and v != "K1"]
         if hors:
@@ -529,7 +585,7 @@ def generer(doc: dict) -> None:
             ids = identifiants[roster]
             corps, refs = [], set()
             for q in rqs:
-                b, r = bloc_question(q, tr, code)
+                b, r = bloc_question(q, tr, code, univers_fn)
                 corps += b
                 refs |= r
             appel = sorted(((refs - colonnes_fichier[roster]) | set(CONTEXTE)))
@@ -596,25 +652,27 @@ def generer(doc: dict) -> None:
     for code, intitule, nom in orchestre:
         S += [f"***{code} : {intitule}", f'include "$dofiles/{nom}"', ""]
     (PROGRAM / "sections.do").write_text("\n".join(S), encoding="utf-8")
-    for d in dict.fromkeys(tr.defauts):
-        print("Défaut du questionnaire :", d)
+    for v, d in par_version.items():
+        for defaut in dict.fromkeys(d["tr"].defauts):
+            print(f"Défaut du questionnaire (version {v}) :", defaut)
     n_regles = sum(len(v) for v in REGLES.values())
     print(f"{len(questions)} questions, {len(orchestre)} sections, {len(identifiants)} rosters, {n_regles} règles de vraisemblance.")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--questionnaire", type=Path)
+    ap.add_argument("--questionnaire", type=Path, nargs="+",
+                    help="content.zip ou document.json, un par version, dans l'ordre des versions (sinon : dernier lot d'exports)")
     a = ap.parse_args()
-    chemin = a.questionnaire
-    if chemin is None:
-        exports = sorted(p for p in (RACINE / "data/entrees/survey_data").iterdir() if p.is_dir())
-        if not exports:
-            sys.exit("Aucun export dans data/entrees/survey_data : préciser --questionnaire.")
-        chemin = exports[-1] / "Questionnaire" / "content.zip"
+    if a.questionnaire:
+        docs = {i: lire_questionnaire(c) for i, c in enumerate(a.questionnaire, 1)}
+    else:
+        from exports import lot_donnees, version
+        docs = {version(d) or i: lire_questionnaire(d / "Questionnaire" / "content.zip") for i, d in enumerate(lot_donnees(), 1)}
     PROGRAM.mkdir(parents=True, exist_ok=True)
-    generer(lire_questionnaire(chemin))
+    generer(docs)
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     main()

@@ -26,13 +26,14 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore")
 
 RACINE = Path(__file__).resolve().parents[2]
 DOCUMENT = RACINE / "data/sorties/apurement/document"
 BRUTE = RACINE / "data/apurement/brute"
 SORTIES = RACINE / "data/sorties/apurement"
-CONTEXTE = {"interview__key", "cle_UPI", "R2b", "R2a", "K1", "interview__status", "commentaire"}
+CONTEXTE = {"interview__key", "cle_UPI", "version_questionnaire", "R2b", "R2a", "K1", "interview__status", "commentaire"}
 QUESTIONNAIRE = "Questionnaire"  # « équipe » fictive des anomalies dues au CAPI
 
 
@@ -74,9 +75,10 @@ class Sources:
         self.rosters: dict[str, tuple[pd.DataFrame, dict]] = {}
         # identifiant de connexion de l'agent, d'après les paradonnées
         self.login: dict[str, str] = {}
-        paradonnees = sorted(p for p in (RACINE / "data/entrees/para_data").glob("*/paradata.tab"))
+        from exports import lot_paradonnees
+        paradonnees = [d / "paradata.tab" for d in lot_paradonnees() if (d / "paradata.tab").is_file()]
         if paradonnees:
-            p = pd.read_csv(paradonnees[-1], sep="\t", dtype=str, encoding="utf-8-sig").fillna("")
+            p = pd.concat([pd.read_csv(f, sep="\t", dtype=str, encoding="utf-8-sig") for f in paradonnees], ignore_index=True).fillna("")
             premier = p[p["role"] == "1"].drop_duplicates("interview__id").set_index("interview__id")["responsible"]
             self.login = self.m["interview__id"].map(premier).dropna().to_dict()
 

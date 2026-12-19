@@ -11,7 +11,7 @@ use "$datain_standard/UPI_SK_resultat.dta", clear
 
 *****Appel des autres variables (contexte des rapports et conditions d'activation)
 cap drop _merge
-merge 1:1 interview__key using "$brute_upi_work", keepusing(R2a R2b cle_UPI interview__status permission)
+merge 1:1 interview__key using "$brute_upi_work", keepusing(R2a R2b cle_UPI interview__status permission version_questionnaire)
 drop if _merge!=3
 cap drop _merge
 
@@ -25,7 +25,7 @@ foreach var of varlist `r(varlist)' {
 
 cap drop commentaire
 gen commentaire = ""
-local contexte interview__key cle_UPI R2b R2a K1 interview__status
+local contexte interview__key cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 ***********|||RESULTAT DU QUESTIONNAIRE******************
 
@@ -80,7 +80,7 @@ if r(N)>0 {
 }
 bilan_ajout SK K1 2 questionnaire `n'
 *Etape3: Domaine
-local anomalie !missing(K1) & !inlist(K1,1,2,3,4,5,6,7,8,9,10,99)
+local anomalie !missing(K1) & !inlist(K1,1,2,3,4,5,6,7,8,9,10,11,99)
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
@@ -293,26 +293,6 @@ bilan_ajout SK K2e 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
-*********HHK_fin. Date et heure de fin
-* Univers (questionnaire) : aucune (question toujours posee)
-local univers 1
-*Etape1: Valeurs manquantes
-local anomalie HHK_fin=="" & (`univers')
-count if `anomalie'
-local n = r(N)
-if r(N)>0 {
-    replace commentaire = "HHK_fin : reponse manquante" if `anomalie'
-    export excel `contexte' HHK_fin commentaire using "$document/SK/HHK_fin_Manquants.xlsx" if `anomalie', firstrow(variables) replace
-    replace commentaire = ""
-}
-bilan_ajout SK HHK_fin 1 questionnaire `n'
-*Etape2: Coherence des sauts
-* RAS : question posee a tous.
-*Etape3: Domaine
-* RAS : reponse libre.
-*Etape4: Vraisemblance
-* RAS
-
 *********Comment_0. K2a. Avez-vous un commentaire à ajouter a la fin de cet entretie ?
 * Univers (questionnaire) : K1.InList(1,2)
 local univers (inlist(K1,1,2))
@@ -377,6 +357,26 @@ bilan_ajout SK comment 2 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
+*********HHK_fin. Date et heure de fin
+* Univers (questionnaire) : aucune (question toujours posee)
+local univers 1
+*Etape1: Valeurs manquantes
+local anomalie HHK_fin=="" & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "HHK_fin : reponse manquante" if `anomalie'
+    export excel `contexte' HHK_fin commentaire using "$document/SK/HHK_fin_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SK HHK_fin 1 questionnaire `n'
+*Etape2: Coherence des sauts
+* RAS : question posee a tous.
+*Etape3: Domaine
+* RAS : reponse libre.
+*Etape4: Vraisemblance
+* RAS
+
 cap drop commentaire _nb _lib _coche n_mainoeuvre n_chefs ca_rosters
-cap drop R2a R2b cle_UPI interview__status permission
+cap drop R2a R2b cle_UPI interview__status permission version_questionnaire
 save "$standard_upi/UPI_SK_resultat.dta", replace
