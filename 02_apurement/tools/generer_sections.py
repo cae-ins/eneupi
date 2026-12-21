@@ -183,7 +183,7 @@ REGLES: dict[str, list[dict]] = {
     "D2c": [periodicite("D2c", "D2b", MOIS, "un mois")],
     "D3c": [periodicite("D3c", "D3b", TRIMESTRE, "trois mois")],
     # ---------------- SE
-    "E2a": [borne("E2a", "inlist(E1a,3,4) & (E2a__5==1 | E2a__6==1)", "E2a : pret d'une banque ou microfinance alors que E1a indique rien recu ou jamais demande. Attention : la validation du CAPI est mal ecrite (elle signale tous ceux qui ne cochent pas Banque)", "questionnaire", ["E1a"])],
+    "E2a": [borne("E2a", "inlist(E1a,3,4) & (E2a__5==1 | E2a__6==1)", "E2a : pret d'une banque ou microfinance alors que E1a indique rien recu ou jamais demande. Attention : dans les versions 1 a 4 du questionnaire, la validation du CAPI sur E2a est mal ecrite et signale a tort des reponses correctes ; une erreur Survey Solutions sur E2a dans ces versions n'est pas une erreur grave et ne justifie pas un rejet. Validation corrigee dans la Vers 11", "questionnaire", ["E1a"])],
     "E2g": [
         borne("E2g", "!missing(E2g) & E2g<0", "E2g : montant a rembourser negatif"),
         borne("E2g", "!missing(E2g) & !missing(E2b) & E2g<E2b & E2e!=3", "E2g : montant a rembourser inferieur au montant emprunte (E2b)", "metier_propose", nom="Erreur_E2g_E2b_coh"),
@@ -413,7 +413,7 @@ def export_garde(section: str, variable: str, etape: int, source: str, anomalie:
     ]
 
 
-def bloc_question(q: Question, tr: Traducteur, section: str, univers_fn) -> tuple[list[str], set[str]]:
+def bloc_question(q: Question, tr: Traducteur, section: str, univers_fn, forme_fn) -> tuple[list[str], set[str]]:
     texte = re.sub(rf"^{re.escape(q.nom)}\s*[.:]?\s*", "", q.texte, flags=re.I)
     L = [f"*********{q.nom}. {texte[:150]}"]
     refs: set[str] = set()
@@ -422,22 +422,26 @@ def bloc_question(q: Question, tr: Traducteur, section: str, univers_fn) -> tupl
         return L, refs
     univers, r, notes = univers_fn(q)
     refs |= r
+    vide, rempli, colonnes_q, r = forme_fn(q)
+    refs |= r
+    if r:
+        notes = notes + ["* La forme de la reponse differe selon la version (colonnes differentes) : test etabli version par version."]
     conds = " && ".join(c for c in q.conditions) or "aucune (question toujours posee)"
     L.append(f"* Univers (questionnaire) : {conds}")
     L += notes
     if univers == "0":
         L += ["* Question desactivee dans le questionnaire (condition 1==2) : toute reponse est hors univers.",
               "*Etape2: Coherence des sauts"]
-        L += export_garde(section, q.nom, 2, "questionnaire", q.rempli(), f"{q.nom} : reponse a une question desactivee", q.liste_export(), f"{q.nom}_saut")
+        L += export_garde(section, q.nom, 2, "questionnaire", rempli, f"{q.nom} : reponse a une question desactivee", colonnes_q, f"{q.nom}_saut")
         return L + [""], refs
     L.append(f"local univers {univers}")
     L.append("*Etape1: Valeurs manquantes")
-    L += export_garde(section, q.nom, 1, "questionnaire", f"{q.vide()} & (`univers')", f"{q.nom} : reponse manquante", q.liste_export(), f"{q.nom}_Manquants")
+    L += export_garde(section, q.nom, 1, "questionnaire", f"{vide} & (`univers')", f"{q.nom} : reponse manquante", colonnes_q, f"{q.nom}_Manquants")
     L.append("*Etape2: Coherence des sauts")
     if univers == "1":
         L.append("* RAS : question posee a tous.")
     else:
-        L += export_garde(section, q.nom, 2, "questionnaire", f"{q.rempli()} & !(`univers')", f"{q.nom} : reponse hors univers", q.liste_export(), f"{q.nom}_saut")
+        L += export_garde(section, q.nom, 2, "questionnaire", f"{rempli} & !(`univers')", f"{q.nom} : reponse hors univers", colonnes_q, f"{q.nom}_saut")
     L.append("*Etape3: Domaine")
     if q.type == "simple" and (q.categories or len(q.modalites) > SEUIL_INLIST or not q.modalites):
         L += ["cap drop _lib", f"capture decode {q.nom}, gen(_lib)", "if _rc gen _lib = \"sans libelle\""]
@@ -492,8 +496,11 @@ def generer(docs: dict[int, dict]) -> None:
     questions, types = par_version[reference]["liste"], par_version[reference]["types"]
     identifiants, calculees, tr = par_version[reference]["identifiants"], par_version[reference]["calculees"], par_version[reference]["tr"]
     colonnes_fichier: dict[str | None, set[str]] = {f: set(v) for f, v in calculees.items()}
-    for q in questions:
-        colonnes_fichier.setdefault(q.fichier, set()).update(q.colonnes())
+    for d in par_version.values():  # toutes versions : les fichiers des versions sont empilés
+        for q in d["liste"]:
+            colonnes_fichier.setdefault(q.fichier, set()).update(q.colonnes())
+        for f, vs in d["calculees"].items():
+            colonnes_fichier.setdefault(f, set()).update(vs)
     # colonnes du fichier principal, toutes versions confondues (les fichiers des versions sont empilés)
     colonnes_principal = {"permission", "cle_UPI", "interview__status", "version_questionnaire"}
     for d in par_version.values():
@@ -524,6 +531,22 @@ def generer(docs: dict[int, dict]) -> None:
                  + (f" Question absente des versions {absentes}." if absentes else "")]
         return univers, refs | {"version_questionnaire"}, notes
 
+    def forme_fn(q: Question) -> tuple[str, str, str, set[str]]:
+        """Tests « vide » et « rempli » et colonnes à exporter, quand la forme de la question change d'une version
+        à l'autre (choix unique devenu choix multiple, par exemple : la réponse n'est plus dans la même colonne)."""
+        formes: dict[str, tuple[Question, list[int]]] = {}
+        for v, d in par_version.items():
+            qv = d["questions"].get(q.nom)
+            if qv is not None and not qv.cache:
+                formes.setdefault(qv.temoin(), (qv, []))[1].append(v)
+        if len(formes) <= 1:
+            return q.vide(), q.rempli(), q.liste_export(), set()
+        dans = {t: f"inlist(version_questionnaire,{','.join(map(str, vs))})" for t, (_, vs) in formes.items()}
+        vide = "(" + " | ".join(f"({dans[t]} & {qv.vide()})" for t, (qv, _) in formes.items()) + ")"
+        rempli = "(" + " | ".join(f"({dans[t]} & {qv.rempli()})" for t, (qv, _) in formes.items()) + ")"
+        colonnes = " ".join(dict.fromkeys(c for qv, _ in formes.values() for c in qv.liste_export().split()))
+        return vide, rempli, colonnes, {"version_questionnaire"} | {c for qv, _ in formes.values() for c in qv.colonnes()}
+
     if len(par_version) > 1:
         print(f"Versions du questionnaire : {sorted(par_version)} (référence : {reference})")
         for v, d in par_version.items():
@@ -536,6 +559,8 @@ def generer(docs: dict[int, dict]) -> None:
             print(f"  Version {v} -> {reference} : condition modifiée {changees}")
             modalites = sorted(n for n in set(ref_q) & set(anc_q) if ref_q[n].modalites != anc_q[n].modalites)
             print(f"  Version {v} -> {reference} : modalités modifiées {modalites}")
+            formes = sorted(f"{n} ({anc_q[n].type} -> {ref_q[n].type})" for n in set(ref_q) & set(anc_q) if ref_q[n].type != anc_q[n].type)
+            print(f"  Version {v} -> {reference} : type de réponse modifié {formes}")
     connues = set(REGLES)
     inconnues = connues - {q.nom for q in questions}
     if inconnues:
@@ -564,7 +589,7 @@ def generer(docs: dict[int, dict]) -> None:
              f'use "$datain_standard/{fichier}.dta", clear', ""]
         corps, refs = [], set()
         for q in principales:
-            b, r = bloc_question(q, tr, code, univers_fn)
+            b, r = bloc_question(q, tr, code, univers_fn, forme_fn)
             corps += b
             refs |= r
         propres = {c for q in principales for c in q.colonnes()} | ({"interview__status", "cle_UPI", "version_questionnaire"} | calculees.get(None, set()) if code == "S0" else set())
@@ -585,7 +610,7 @@ def generer(docs: dict[int, dict]) -> None:
             ids = identifiants[roster]
             corps, refs = [], set()
             for q in rqs:
-                b, r = bloc_question(q, tr, code, univers_fn)
+                b, r = bloc_question(q, tr, code, univers_fn, forme_fn)
                 corps += b
                 refs |= r
             appel = sorted(((refs - colonnes_fichier[roster]) | set(CONTEXTE)))

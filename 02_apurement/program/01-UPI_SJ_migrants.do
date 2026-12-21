@@ -189,7 +189,7 @@ bilan_ajout SJ J1 4 questionnaire `n'
 *********J2. Pourquoi n’avez-vous pas embauché de travailleur étranger, au cours des douze derniers mois ?
 * Univers (questionnaire) : permission==1 && !J1.Contains(1)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (!(J1__2==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & (!(J1__1==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (!(J1__2==1)))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (!(J1__1==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(J2) & (`univers')
 count if `anomalie'
@@ -254,7 +254,7 @@ bilan_ajout SJ J2_AUT 2 questionnaire `n'
 *********J3. Pourquoi avez-vous embauché un travailleur étranger, au cours des douze derniers mois ? (Raison principale)
 * Univers (questionnaire) : permission==1 && J1.Contains(1)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & ((J1__2==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((J1__1==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((J1__2==1)))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((J1__1==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(J3) & (`univers')
 count if `anomalie'

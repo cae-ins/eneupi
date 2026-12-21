@@ -398,7 +398,7 @@ bilan_ajout SB B17 3 questionnaire `n'
 *********B18. Au cours de l'année dernière, avez-vous donné à vos employés (y compris vous même), en plus de leur salaire, des primes ou d'autres avantages ?
 * Univers (questionnaire) : permission==1 && B1!=null
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (B11==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B11==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18) & (`univers')
 count if `anomalie'
@@ -435,7 +435,7 @@ bilan_ajout SB B18 3 questionnaire `n'
 *********B18a. Quel est le montant total des primes de fin d'année que vous avez versées à vos employés (y compris vous même) ? (FCFA)
 * Univers (questionnaire) : permission==1 && B1!=null
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18a) & (`univers')
 count if `anomalie'
@@ -480,7 +480,7 @@ bilan_ajout SB B18a 4 questionnaire `n'
 *********B18b. Quel est le montant total payé à vos employés (y compris vous même) pour leurs congés annuels ou leurs jours de congé non pris ? (FCFA)
 * Univers (questionnaire) : permission==1 && B1!=null
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18b) & (`univers')
 count if `anomalie'
@@ -525,7 +525,7 @@ bilan_ajout SB B18b 4 questionnaire `n'
 *********B18c. Quel est le montant total versé à vos employés (y compris vous même) pendant leurs congés de maladie ? (FCFA)
 * Univers (questionnaire) : permission==1 && B1!=null
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18c) & (`univers')
 count if `anomalie'
@@ -570,7 +570,7 @@ bilan_ajout SB B18c 4 questionnaire `n'
 *********B18d. Quel est le montant total des bénéfices que vous avez partagé avec vos employés (y compris vous même) ? (FCFA)
 * Univers (questionnaire) : permission==1 && B1!=null
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18d) & (`univers')
 count if `anomalie'
@@ -615,7 +615,7 @@ bilan_ajout SB B18d 4 questionnaire `n'
 *********B18e. Quelle est la valeur totale des autres avantages que vous avez accordés à vos employés (y compris vous même), en dehors de l'argent ? (FCFA)
 * Univers (questionnaire) : permission==1 && B1!=null
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18e) & (`univers')
 count if `anomalie'
@@ -660,7 +660,7 @@ bilan_ajout SB B18e 4 questionnaire `n'
 *********B18f. Quel est le montant total des autres primes ou avantages en argent que vous avez accordés à vos employés (y compris vous même) ? (FCFA)
 * Univers (questionnaire) : permission==1 && B1!=null
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (B1__0!="")))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (B1__0!="" & B18==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (B1__0!="")))
 *Etape1: Valeurs manquantes
 local anomalie missing(B18f) & (`univers')
 count if `anomalie'
@@ -747,9 +747,9 @@ if r(N)>0 {
 bilan_ajout SB B19 4 questionnaire `n'
 
 *********B20. Parmi les personnes que vous avez recrutées, combien étaient à la recherche d'un emploi pour la première fois ?
-* Univers (questionnaire) : permission==1 && B12>0
+* Univers (questionnaire) : permission==1 && B19>0
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & ((B12>0 & !missing(B12)) & B19!=0))) | (inlist(version_questionnaire,2) & ((permission==1) & ((B12>0 & !missing(B12)))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((B12>0 & !missing(B12)) & B19!=0))) | (inlist(version_questionnaire,2) & ((permission==1) & ((B12>0 & !missing(B12))))) | (inlist(version_questionnaire,4) & ((permission==1) & ((B19>0 & !missing(B19)))))
 *Etape1: Valeurs manquantes
 local anomalie missing(B20) & (`univers')
 count if `anomalie'

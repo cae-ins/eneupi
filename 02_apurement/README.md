@@ -14,10 +14,12 @@ cd 02_apurement\program
 cd ..\..
 python 02_apurement/tools/qualite_interrogations.py   # qualité des interrogations (données + paradonnées)
 python 02_apurement/tools/rapport_erreurs.py          # rapport d'erreurs Word par équipe, pour les chefs d'équipe
+python 02_apurement/tools/extraire_codification.py    # classeurs à coder (CIAP, CITP, produits, « autres ») dans data/sorties/codification
 python 02_apurement/tools/envoyer_rapport.py          # aperçu du courriel ; --essai (à soi-même) ou --envoyer (paramètres MAIL_ dans .env)
 python 02_apurement/tools/rejeter_entretiens.py       # classeur des rejets proposés (data/sorties/rejets), sans toucher au serveur
 #   puis, après relecture du classeur : --verifier --fichier <classeur> (lecture seule), --executer --fichier <classeur> (rejet)
 #   identifiants Survey Solutions dans .env (SUSO_URL, SUSO_WORKSPACE, SUSO_API_USER, SUSO_API_PASSWORD), jamais dans le code
+python 02_apurement/tools/liste_rappels.py            # entretiens des versions 1 et 2 à compléter par rappel (data/sorties/rappels)
 python docs/defauts_questionnaire/gen_defauts_questionnaire.py   # note Word des défauts du questionnaire (constats du 18/12/2026)
 ```
 
@@ -56,6 +58,14 @@ de collecte, les entretiens se répartissent entre les versions :
   nombre prend le type de la version la plus récente ;
 - `generer_sections.py` lit le questionnaire de chaque version du lot : un entretien n'est contrôlé
   qu'avec les conditions de sa version. **À relancer dès qu'une nouvelle version apparaît.**
+
+**Contrôle de E2a dans les versions 1 à 4.** La validation du CAPI sur E2a (origine des fonds) y est
+mal écrite : elle affiche un message d'erreur sur des réponses correctes. Une erreur Survey Solutions
+sur E2a dans ces versions n'est donc pas forcément une erreur grave et ne justifie pas, à elle seule,
+un rejet ni un rappel : aucune donnée n'est perdue. L'apurement refait le bon contrôle
+(`Erreur_E2a_coh` : banque ou microfinance citée alors que E1a indique « rien reçu » ou « jamais
+demandé ») et c'est lui qui fait foi. La validation est corrigée dans la « Vers 11 » de Designer
+(20/12/2026), pas encore importée dans Headquarters à cette date.
 
 Pour des exports faits à la main (horodatages différents), lister les dossiers dans `ENEUPI_EXPORT`
 (et `ENEUPI_PARADATA`), séparés par des espaces.

@@ -32,6 +32,22 @@ capture program drop formalite_upi_secteur
 program define formalite_upi_secteur
     * Univers : UPI dont le questionnaire a ete administre (permission == 1)
     local U "permission == 1"
+
+    * Systeme comptable : A4a0_7 est a choix unique dans la version 1 du questionnaire (une colonne)
+    * et a choix multiple a partir de la version 2 (colonnes A4a0_7__1, A4a0_7__2..., comme EP24).
+    tempvar compta_formelle compta_nsp
+    gen byte `compta_formelle' = 0
+    gen byte `compta_nsp' = 0
+    capture confirm variable A4a0_7
+    if !_rc {
+        replace `compta_formelle' = 1 if inlist(A4a0_7, 1, 2)
+        replace `compta_nsp' = 1 if A4a0_7 == 9998
+    }
+    capture confirm variable A4a0_7__1
+    if !_rc {
+        replace `compta_formelle' = 1 if A4a0_7__1 == 1 | A4a0_7__2 == 1
+        replace `compta_nsp' = 1 if A4a0_7__9998 == 1
+    }
     capture drop UPI_secteur UPI_formel_societe UPI_formel_rccm UPI_formel_dfe UPI_formel_compta UPI_formalite_nsp
 
     *==========================================================================
@@ -45,8 +61,8 @@ program define formalite_upi_secteur
     * Unite formelle si societe / existence legale (A4a0_1), registre du commerce (A4a0_3)
     * ou DFE / numero de la DGI (A4a0_4)
     replace UPI_secteur = 1 if `U' & (A4a0_1 == 1 | A4a0_3 == 1 | A4a0_4 == 1)
-    * ... ou comptabilite formelle OHADA (A4a0_7 == 1) ou harmonisee (A4a0_7 == 2)
-    replace UPI_secteur = 1 if `U' & inlist(A4a0_7, 1, 2)
+    * ... ou comptabilite formelle OHADA (modalite 1 de A4a0_7) ou harmonisee (modalite 2)
+    replace UPI_secteur = 1 if `U' & `compta_formelle' == 1
 
     label define UPI_secteur 1 "Secteur formel" 2 "Secteur informel", replace
     label values UPI_secteur UPI_secteur
@@ -56,14 +72,14 @@ program define formalite_upi_secteur
     gen byte UPI_formel_societe = (A4a0_1 == 1) if `U'
     gen byte UPI_formel_rccm    = (A4a0_3 == 1) if `U'
     gen byte UPI_formel_dfe     = (A4a0_4 == 1) if `U'
-    gen byte UPI_formel_compta  = inlist(A4a0_7, 1, 2) if `U'
+    gen byte UPI_formel_compta  = (`compta_formelle' == 1) if `U'
     label variable UPI_formel_societe "Formelle : societe ou existence legale (A4a0_1)"
     label variable UPI_formel_rccm    "Formelle : registre du commerce (A4a0_3)"
     label variable UPI_formel_dfe     "Formelle : DFE ou numero DGI (A4a0_4)"
     label variable UPI_formel_compta  "Formelle : comptabilite OHADA ou harmonisee (A4a0_7)"
 
     * Classement fragile : unite classee informelle avec au moins un critere en « Ne sait pas »
-    gen byte UPI_formalite_nsp = (UPI_secteur == 2 & (A4a0_1 == 9998 | A4a0_3 == 9998 | A4a0_4 == 9998 | A4a0_7 == 9998)) if `U'
+    gen byte UPI_formalite_nsp = (UPI_secteur == 2 & (A4a0_1 == 9998 | A4a0_3 == 9998 | A4a0_4 == 9998 | `compta_nsp' == 1)) if `U'
     label variable UPI_formalite_nsp "Informelle avec un critere de formalite en Ne sait pas"
 end
 
@@ -73,7 +89,7 @@ use "$brute_upi_work", clear
 formalite_upi_secteur
 
 tabulate UPI_secteur, missing
-tabulate A4a0_7 UPI_secteur, missing
+capture noisily tabulate A4a0_7 UPI_secteur, missing
 
 * Reponses du meme chef d'UPI a l'ENE-M (base de tirage), pour comparer.
 * cle_UPI est la cle du MENAGE : le rapprochement individuel est fait par
@@ -99,6 +115,8 @@ cap drop commentaire
 gen commentaire = ""
 local contexte interview__key cle_UPI R2b R2a K1 interview__status nom_upi A1 A8b
 local criteres A4a0_1 A4a0_3 A4a0_4 A4a0_7 A4a0_7_AUT A4a0_5 A4a0_6 A10 A1_secteur_enem
+capture confirm variable A4a0_7__1
+if !_rc local criteres `criteres' A4a0_7__1 A4a0_7__2 A4a0_7__9998
 
 * Unites formelles selon la regle : hors du champ de l'enquete, a retourner au terrain
 local anomalie UPI_secteur == 1

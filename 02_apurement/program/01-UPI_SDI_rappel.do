@@ -167,7 +167,7 @@ bilan_ajout SDI DI2A_2 3 questionnaire `n'
 *********DI2B. À quel numéro pouvons-nous vous joindre ? CONTACT 2
 * Univers (questionnaire) : permission==1 && DI2A_2==1 && DI1==1
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (DI2A_2==2 & DI1==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (DI2A_2==1 & DI1==1)))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (DI2A_2==2 & DI1==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (DI2A_2==1 & DI1==1)))
 *Etape1: Valeurs manquantes
 local anomalie DI2B=="" & (`univers')
 count if `anomalie'

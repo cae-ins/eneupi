@@ -335,7 +335,7 @@ local anomalie inlist(E1a,3,4) & (E2a__5==1 | E2a__6==1)
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
-    replace commentaire = "E2a : pret d'une banque ou microfinance alors que E1a indique rien recu ou jamais demande. Attention : la validation du CAPI est mal ecrite (elle signale tous ceux qui ne cochent pas Banque)" if `anomalie'
+    replace commentaire = "E2a : pret d'une banque ou microfinance alors que E1a indique rien recu ou jamais demande. Attention : dans les versions 1 a 4 du questionnaire, la validation du CAPI sur E2a est mal ecrite et signale a tort des reponses correctes ; une erreur Survey Solutions sur E2a dans ces versions n'est pas une erreur grave et ne justifie pas un rejet. Validation corrigee dans la Vers 11" if `anomalie'
     export excel `contexte' E2a__* E1a commentaire using "$document/SE/Erreur_E2a_coh.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
@@ -1210,7 +1210,7 @@ bilan_ajout SE E5d1 3 questionnaire `n'
 *********E5d2. Quelles étaient les raisons de l’insatisfaction
 * Univers (questionnaire) : permission==1 && E5b1==1 && E5d1!=1
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (E5b1==1) & (E5d1==3))) | (inlist(version_questionnaire,2) & ((permission==1) & (E5b1==1) & (E5d1!=1)))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (E5b1==1) & (E5d1==3))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (E5b1==1) & (E5d1!=1)))
 *Etape1: Valeurs manquantes
 local anomalie missing(E5d2__1) & (`univers')
 count if `anomalie'

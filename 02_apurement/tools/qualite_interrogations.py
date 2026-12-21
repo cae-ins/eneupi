@@ -169,7 +169,12 @@ def analyse(donnees: list[Path], paradonnees: list[Path], tirage: Path | None) -
     )
 
     # ---- formalité de l'unité (règle du 05/11/2026, secteur seul) : voir 00-formalite_upi.do
-    m["upi_formelle"] = m["permission"].eq(1) & (m["A4a0_1"].eq(1) | m["A4a0_3"].eq(1) | m["A4a0_4"].eq(1) | m["A4a0_7"].isin([1, 2]))
+    # A4a0_7 : choix unique en version 1 du questionnaire, choix multiple (A4a0_7__1, A4a0_7__2) ensuite
+    compta = m["A4a0_7"].isin([1, 2]) if "A4a0_7" in m else False
+    for c in ("A4a0_7__1", "A4a0_7__2"):
+        if c in m:
+            compta = compta | m[c].eq(1)
+    m["upi_formelle"] = m["permission"].eq(1) & (m["A4a0_1"].eq(1) | m["A4a0_3"].eq(1) | m["A4a0_4"].eq(1) | compta)
 
     # ---- durées
     for s in SECTIONS:

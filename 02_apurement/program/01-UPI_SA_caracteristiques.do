@@ -201,7 +201,41 @@ cap drop _lib
 * RAS
 
 *********A1a. Dans quel secteur l'UPI exerce t-elle ?
-* Question prechargee ou masquee (non posee par l'agent) : pas de controle de remplissage.
+* Univers (questionnaire) : permission==1 && A1!=null
+* La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1, 2].
+local univers (inlist(version_questionnaire,4) & ((permission==1) & (A1!="")))
+*Etape1: Valeurs manquantes
+local anomalie missing(A1a) & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "A1a : reponse manquante" if `anomalie'
+    export excel `contexte' A1a commentaire using "$document/SA/A1a_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SA A1a 1 questionnaire `n'
+*Etape2: Coherence des sauts
+local anomalie !missing(A1a) & !(`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "A1a : reponse hors univers" if `anomalie'
+    export excel `contexte' A1a commentaire using "$document/SA/A1a_saut.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SA A1a 2 questionnaire `n'
+*Etape3: Domaine
+local anomalie !missing(A1a) & !inlist(A1a,1,2,3,4)
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "A1a : modalite hors domaine" if `anomalie'
+    export excel `contexte' A1a commentaire using "$document/SA/A1a_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SA A1a 3 questionnaire `n'
+*Etape4: Vraisemblance
+* RAS
 
 *********A2a. Dans quel type de local (où) exercez-vous votre activité ?
 * Univers (questionnaire) : permission==1 && HHA_debut!=null
@@ -774,24 +808,25 @@ bilan_ajout SA A4a0_6 3 questionnaire `n'
 
 *********A4a0_7. Sous quel système votre comptabilité est-elle tenue ?
 * Univers (questionnaire) : permission==1
+* La forme de la reponse differe selon la version (colonnes differentes) : test etabli version par version.
 local univers (permission==1)
 *Etape1: Valeurs manquantes
-local anomalie missing(A4a0_7__1) & (`univers')
+local anomalie ((inlist(version_questionnaire,1) & missing(A4a0_7)) | (inlist(version_questionnaire,2,4) & missing(A4a0_7__1))) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "A4a0_7 : reponse manquante" if `anomalie'
-    export excel `contexte' A4a0_7__* commentaire using "$document/SA/A4a0_7_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' A4a0_7 A4a0_7__* commentaire using "$document/SA/A4a0_7_Manquants.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SA A4a0_7 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie !missing(A4a0_7__1) & !(`univers')
+local anomalie ((inlist(version_questionnaire,1) & !missing(A4a0_7)) | (inlist(version_questionnaire,2,4) & !missing(A4a0_7__1))) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "A4a0_7 : reponse hors univers" if `anomalie'
-    export excel `contexte' A4a0_7__* commentaire using "$document/SA/A4a0_7_saut.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' A4a0_7 A4a0_7__* commentaire using "$document/SA/A4a0_7_saut.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SA A4a0_7 2 questionnaire `n'
@@ -808,7 +843,7 @@ bilan_ajout SA A4a0_7 3 questionnaire `n'
 *********A4a0_7_AUT. Autre à préciser
 * Univers (questionnaire) : permission==1 && A4a0_7.Contains(4)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (A4a0_7==4))) | (inlist(version_questionnaire,2) & ((permission==1) & ((A4a0_7__4==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (A4a0_7==4))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((A4a0_7__4==1))))
 *Etape1: Valeurs manquantes
 local anomalie A4a0_7_AUT=="" & (`univers')
 count if `anomalie'
@@ -881,7 +916,7 @@ bilan_ajout SA A4a0_8 4 metier_propose `n'
 *********A4a. Tenez-vous une note personnelle ou comptabilité non détaillée pour votre activité ?
 * Univers (questionnaire) : permission==1 && A4a0_7.Contains(3) || A4a0_7.Contains(4) || A4a0_7.Contains(5)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (A4a0_7==3 | A4a0_7==4 | A4a0_7==5))) | (inlist(version_questionnaire,2) & ((permission==1) & ((A4a0_7__3==1) | (A4a0_7__4==1) | (A4a0_7__5==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (A4a0_7==3 | A4a0_7==4 | A4a0_7==5))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((A4a0_7__3==1) | (A4a0_7__4==1) | (A4a0_7__5==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(A4a) & (`univers')
 count if `anomalie'

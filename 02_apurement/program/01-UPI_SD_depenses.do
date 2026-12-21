@@ -1067,7 +1067,7 @@ bilan_ajout SD D1A7 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
-*********D1A8_quantite. Quelles sont la quantité et la valeur totale de %rostertitle% achetées ?
+*********D1A8_quantite. Quelle est la quantité totale de %rostertitle% achetée ?
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(1) && D1A7==1
 local univers (permission==1) & (HHD_debut!="" & (Activites__1==1)) & (D1A7==1)
 *Etape1: Valeurs manquantes
@@ -1100,6 +1100,43 @@ if r(N)>0 {
     replace commentaire = ""
 }
 bilan_ajout SD D1A8_quantite 3 questionnaire `n'
+*Etape4: Vraisemblance
+* RAS
+
+*********D1A8_montant. Quelle est le montant totale de %rostertitle% achetées ? (montant en FCFA)
+* Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(1)
+* La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1, 2].
+local univers (inlist(version_questionnaire,4) & ((permission==1) & (HHD_debut!="" & (Activites__1==1))))
+*Etape1: Valeurs manquantes
+local anomalie missing(D1A8_montant) & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D1A8_montant : reponse manquante" if `anomalie'
+    export excel `contexte' D1A8_montant commentaire using "$document/SD/D1A8_montant_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D1A8_montant 1 questionnaire `n'
+*Etape2: Coherence des sauts
+local anomalie !missing(D1A8_montant) & !(`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D1A8_montant : reponse hors univers" if `anomalie'
+    export excel `contexte' D1A8_montant commentaire using "$document/SD/D1A8_montant_saut.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D1A8_montant 2 questionnaire `n'
+*Etape3: Domaine
+local anomalie !missing(D1A8_montant) & D1A8_montant<0 & !inlist(D1A8_montant,8888)
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D1A8_montant : valeur negative" if `anomalie'
+    export excel `contexte' D1A8_montant commentaire using "$document/SD/D1A8_montant_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D1A8_montant 3 questionnaire `n'
 *Etape4: Vraisemblance
 * RAS
 
@@ -2891,13 +2928,123 @@ gen commentaire = ""
 local contexte interview__key Dep_produits_commerce__id D2A_liste cle_UPI version_questionnaire R2b R2a K1 interview__status
 
 *********D2b. Périodicité
-* Question prechargee ou masquee (non posee par l'agent) : pas de controle de remplissage.
+* Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(7)
+* La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1, 2].
+local univers (inlist(version_questionnaire,4) & ((permission==1) & (HHD_debut!="" & (Activites__7==1))))
+*Etape1: Valeurs manquantes
+local anomalie missing(D2b) & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2b : reponse manquante" if `anomalie'
+    export excel `contexte' D2b commentaire using "$document/SD/D2b_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2b 1 questionnaire `n'
+*Etape2: Coherence des sauts
+local anomalie !missing(D2b) & !(`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2b : reponse hors univers" if `anomalie'
+    export excel `contexte' D2b commentaire using "$document/SD/D2b_saut.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2b 2 questionnaire `n'
+*Etape3: Domaine
+local anomalie !missing(D2b) & !inlist(D2b,1,2,3,4)
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2b : modalite hors domaine" if `anomalie'
+    export excel `contexte' D2b commentaire using "$document/SD/D2b_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2b 3 questionnaire `n'
+*Etape4: Vraisemblance
+* RAS
 
 *********D2c. Pendant combien de « %D2b% » durant le dernier mois
-* Question prechargee ou masquee (non posee par l'agent) : pas de controle de remplissage.
+* Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(7)
+* La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1, 2].
+local univers (inlist(version_questionnaire,4) & ((permission==1) & (HHD_debut!="" & (Activites__7==1))))
+*Etape1: Valeurs manquantes
+local anomalie missing(D2c) & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2c : reponse manquante" if `anomalie'
+    export excel `contexte' D2c commentaire using "$document/SD/D2c_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2c 1 questionnaire `n'
+*Etape2: Coherence des sauts
+local anomalie !missing(D2c) & !(`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2c : reponse hors univers" if `anomalie'
+    export excel `contexte' D2c commentaire using "$document/SD/D2c_saut.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2c 2 questionnaire `n'
+*Etape3: Domaine
+local anomalie !missing(D2c) & D2c<0
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2c : valeur negative" if `anomalie'
+    export excel `contexte' D2c commentaire using "$document/SD/D2c_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2c 3 questionnaire `n'
+*Etape4: Vraisemblance
+local anomalie !missing(D2c) & ((D2b==1 & D2c>31) | (D2b==2 & D2c>5) | (D2b==3 & D2c>2) | (D2b==4 & D2c>1))
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2c : nombre de periodes superieur au maximum possible sur un mois selon D2b" if `anomalie'
+    export excel `contexte' D2c commentaire using "$document/SD/Erreur_D2c_periodicite.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2c 4 metier_propose `n'
 
 *********D2d. Combien de « %rostertitle% »%rostertitle% par « %D2b% » ?
-* Question prechargee ou masquee (non posee par l'agent) : pas de controle de remplissage.
+* Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(7)
+* La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1, 2].
+local univers (inlist(version_questionnaire,4) & ((permission==1) & (HHD_debut!="" & (Activites__7==1))))
+*Etape1: Valeurs manquantes
+local anomalie missing(D2d) & (`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2d : reponse manquante" if `anomalie'
+    export excel `contexte' D2d commentaire using "$document/SD/D2d_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2d 1 questionnaire `n'
+*Etape2: Coherence des sauts
+local anomalie !missing(D2d) & !(`univers')
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2d : reponse hors univers" if `anomalie'
+    export excel `contexte' D2d commentaire using "$document/SD/D2d_saut.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2d 2 questionnaire `n'
+*Etape3: Domaine
+local anomalie !missing(D2d) & D2d<0
+count if `anomalie'
+local n = r(N)
+if r(N)>0 {
+    replace commentaire = "D2d : valeur negative" if `anomalie'
+    export excel `contexte' D2d commentaire using "$document/SD/D2d_domaine.xlsx" if `anomalie', firstrow(variables) replace
+    replace commentaire = ""
+}
+bilan_ajout SD D2d 3 questionnaire `n'
+*Etape4: Vraisemblance
+* RAS
 
 *********D2d_unite. Précisez l'unité
 * Univers (questionnaire) : permission==1 && HHD_debut!=null & Activites.Contains(7)
@@ -3606,7 +3753,7 @@ local contexte interview__key charges_fixes__id cle_UPI version_questionnaire R2
 *********D3b_1. D3b. Périodicité
 * Univers (questionnaire) : permission==1 && HHD_debut!=null && !D3.Contains(19)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!=""))) | (inlist(version_questionnaire,2) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!=""))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(D3b_1) & (`univers')
 count if `anomalie'
@@ -3643,7 +3790,7 @@ bilan_ajout SD D3b_1 3 questionnaire `n'
 *********D3b_Aut. ? Précisez l'autre périodicité
 * Univers (questionnaire) : permission==1 && HHD_debut!=null && !D3.Contains(19) && D3b_1==9
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!="") & (D3b_1==9))) | (inlist(version_questionnaire,2) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1)) & (D3b_1==9)))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!="") & (D3b_1==9))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1)) & (D3b_1==9)))
 *Etape1: Valeurs manquantes
 local anomalie D3b_Aut=="" & (`univers')
 count if `anomalie'
@@ -3672,7 +3819,7 @@ bilan_ajout SD D3b_Aut 2 questionnaire `n'
 *********D3f_1. Valeur (FCFA)
 * Univers (questionnaire) : permission==1 && HHD_debut!=null && !D3.Contains(19)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!=""))) | (inlist(version_questionnaire,2) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (HHD_debut!=""))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (HHD_debut!="") & (!(D3__19==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(D3f_1) & (`univers')
 count if `anomalie'

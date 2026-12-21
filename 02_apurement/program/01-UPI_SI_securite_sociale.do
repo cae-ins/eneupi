@@ -444,7 +444,7 @@ bilan_ajout SI I5b 3 questionnaire `n'
 *********I5c. Combien payez-vous par mois pour votre souscription au RSTI ?
 * Univers (questionnaire) : permission==1 && I5b==1
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1))) | (inlist(version_questionnaire,2) & ((permission==1) & (I5b==1)))
+local univers (inlist(version_questionnaire,1) & ((permission==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (I5b==1)))
 *Etape1: Valeurs manquantes
 local anomalie missing(I5c) & (`univers')
 count if `anomalie'
@@ -605,7 +605,7 @@ bilan_ajout SI I6c 4 metier_propose `n'
 *********I6c_AUT. Préciser l'autre
 * Univers (questionnaire) : permission==1 && I6c==8
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & (I6c==9))) | (inlist(version_questionnaire,2) & ((permission==1) & (I6c==8)))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & (I6c==9))) | (inlist(version_questionnaire,2,4) & ((permission==1) & (I6c==8)))
 *Etape1: Valeurs manquantes
 local anomalie I6c_AUT=="" & (`univers')
 count if `anomalie'
@@ -667,7 +667,7 @@ bilan_ajout SI I6d 3 questionnaire `n'
 *********I6d_AUT. Préciser les autres raisons
 * Univers (questionnaire) : permission==1 && I6d.ContainsAny(9)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & ((0)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((I6d__9==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((0)))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((I6d__9==1))))
 *Etape1: Valeurs manquantes
 local anomalie I6d_AUT=="" & (`univers')
 count if `anomalie'

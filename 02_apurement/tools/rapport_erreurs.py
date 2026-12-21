@@ -4,7 +4,11 @@ Reprend les rapports Excel produits par l'apurement (data/sorties/apurement/docu
 présente par équipe : numéro d'entretien, agent, variable, valeur saisie, observation.
 À lancer après run.do :
 
-    python 02_apurement/tools/rapport_erreurs.py [--sortie <fichier.docx>]
+    python 02_apurement/tools/rapport_erreurs.py [--sortie <fichier.docx>] [--sans-equipes]
+
+Deux sorties : le rapport d'ensemble, et un rapport par équipe (document/rapports_equipes/) qui reprend
+le préambule et le seul tableau de l'équipe, à remettre à chaque chef d'équipe. Chaque rapport est aussi
+converti en PDF avec Word (--sans-pdf pour s'en passer).
 
 Les anomalies qui viennent du questionnaire (et non de l'agent) sont écartées : elles sont décrites
 dans la note produite par docs/defauts_questionnaire/gen_defauts_questionnaire.py.
@@ -103,7 +107,13 @@ class Sources:
         if pd.isna(code):  # entretien non commencé : équipe d'après l'identifiant de connexion (UPI_Eq_5_agt_2)
             m = re.search(r"Eq_(\d+)", self.login.get(cle, ""))
             code = int(m.group(1)) if m else None
-        return self.lib.get("R2b", {}).get(int(code), f"Équipe {code}") if code is not None else "Équipe inconnue"
+        if code is None:
+            return "Équipe inconnue"
+        # numéro d'équipe (code R2b) puis nom du chef (libellé R2b) ; numéro cadré pour que le tri suive les numéros
+        noms = self.lib.get("R2b", {})
+        numero = str(int(code)).zfill(len(str(max(noms, default=0))))
+        chef = str(noms.get(int(code), "")).strip()
+        return f"Équipe {numero} — {chef}" if chef else f"Équipe {numero}"
 
     def agent(self, cle: str) -> str:
         code, login = self.m.at[cle, "R2a"], self.login.get(cle, "")
@@ -126,7 +136,9 @@ def collecter(s: Sources) -> list[dict]:
     # ---- 1. Formalité de l'unité
     for _, r in rapport("formalite/UPI_formelles").iterrows():
         k = r["interview__key"]
-        criteres = [f"{v} = {s.valeur(k, v)}" for v, ok in [("A4a0_1", [1]), ("A4a0_3", [1]), ("A4a0_4", [1]), ("A4a0_7", [1, 2])] if s.m.at[k, v] in ok]
+        criteres = [f"{v} = {s.valeur(k, v)}" for v, ok in [("A4a0_1", [1]), ("A4a0_3", [1]), ("A4a0_4", [1]), ("A4a0_7", [1, 2]),
+                                                                  ("A4a0_7__1", [1]), ("A4a0_7__2", [1])]
+                    if v in s.m.columns and s.m.at[k, v] in ok]
         ajouter(k, ", ".join(c.split(" = ")[0] for c in criteres), " ; ".join(criteres),
                 "L'unité ressort FORMELLE selon la règle du 05/11/2026, donc hors du champ de l'enquête. À l'ENE-M, le même chef d'UPI "
                 "avait répondu Non à toutes ces questions. Reposer les questions au chef d'UPI : l'unité est-elle vraiment inscrite au "
@@ -134,7 +146,8 @@ def collecter(s: Sources) -> list[dict]:
                 "sinon signaler l'unité au superviseur.")
     for _, r in rapport("formalite/UPI_formalite_ne_sait_pas").iterrows():
         k = r["interview__key"]
-        nsp = [v for v in ("A4a0_1", "A4a0_3", "A4a0_4", "A4a0_7") if s.m.at[k, v] == 9998]
+        nsp = [v for v in ("A4a0_1", "A4a0_3", "A4a0_4", "A4a0_7") if s.m.at[k, v] == 9998] \
+            + (["A4a0_7"] if "A4a0_7__9998" in s.m.columns and s.m.at[k, "A4a0_7__9998"] == 1 else [])
         ajouter(k, ", ".join(nsp), " ; ".join(f"{v} = Ne sait pas" for v in nsp),
                 "Critère de formalité en « Ne sait pas » : l'unité est classée informelle par défaut, sans certitude. "
                 "Relancer le chef d'UPI pour obtenir une réponse (Oui ou Non, ou le système comptable).")
@@ -352,7 +365,8 @@ def tableau(doc: Document, entetes: list[str], largeurs: list[float], lignes: li
     doc.add_paragraph()
 
 
-def ecrire_rapport(lignes: list[dict], s: Sources, sortie: Path) -> None:
+def ecrire_rapport(lignes: list[dict], s: Sources, sortie: Path, equipe: str | None = None) -> None:
+    """Rapport de toutes les équipes, ou d'une seule si equipe est donné (même préambule, tableau de l'équipe)."""
     doc = Document()
     section = doc.sections[0]
     section.orientation = WD_ORIENT.LANDSCAPE
@@ -368,19 +382,27 @@ def ecrire_rapport(lignes: list[dict], s: Sources, sortie: Path) -> None:
         st.element.rPr.rFonts.set(qn("w:ascii"), "Arial")
         st.element.rPr.rFonts.set(qn("w:hAnsi"), "Arial")
 
-    agents = [l for l in lignes if l["equipe"] != QUESTIONNAIRE]
+    agents = [l for l in lignes if l["equipe"] != QUESTIONNAIRE and equipe in (None, l["equipe"])]
     capi = [l for l in lignes if l["equipe"] == QUESTIONNAIRE]
+    entretiens_agent = pd.Series({k: (s.equipe(k), s.agent(k)) for k in s.m.index}).value_counts()
     horodatage = re.search(r"(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})Z$", s.export)
     date_export = f"{horodatage.group(3)}/{horodatage.group(2)}/{horodatage.group(1)} à {horodatage.group(4)} h {horodatage.group(5)} (UTC)" if horodatage else s.export
 
     doc.add_paragraph("ENE-UPI 2026 — Rapport d'erreurs de collecte", style="Title")
-    doc.add_paragraph(f"Export Survey Solutions du {date_export} : {len(s.m)} entretiens. "
-                      f"{len(agents)} erreurs à traiter par les équipes, dans {len({l['entretien'] for l in agents})} entretiens. "
-                      f"Les {len(capi)} cas qui viennent d'un défaut du questionnaire, et non de l'agent, sont écartés de ce rapport : "
-                      "ils sont décrits dans la note « Défauts du questionnaire CAPI ».")
+    if equipe is None:
+        doc.add_paragraph(f"Export Survey Solutions du {date_export} : {len(s.m)} entretiens. "
+                          f"{len(agents)} erreurs à traiter par les équipes, dans {len({l['entretien'] for l in agents})} entretiens. "
+                          f"Les {len(capi)} cas qui viennent d'un défaut du questionnaire, et non de l'agent, sont écartés de ce rapport : "
+                          "ils sont décrits dans la note « Défauts du questionnaire CAPI ».")
+    else:
+        realises = int(sum(n for (e, _), n in entretiens_agent.items() if e == equipe))
+        p = doc.add_paragraph()
+        p.add_run(equipe).bold = True
+        doc.add_paragraph(f"Export Survey Solutions du {date_export}. Entretiens de l'équipe dans cet export : {realises}. "
+                          f"Erreurs à traiter : {len(agents)}, dans {len({l['entretien'] for l in agents})} entretien(s).")
     doc.add_heading("Comment lire ce rapport", level=1)
     for texte in [
-        "Une ligne par erreur. Les erreurs sont classées par chef d'équipe, puis par agent et par numéro d'entretien.",
+        "Une ligne par erreur. Les erreurs sont classées par " + ("équipe, puis par " if equipe is None else "") + "agent et par numéro d'entretien.",
         "« Agent » donne le nom saisi dans le questionnaire (R2a) et, entre parenthèses, le compte de connexion de la tablette.",
         "« Variable » est le code de la question dans le questionnaire ; pour une ligne de tableau (employé, produit, charge), "
         "le nom de la ligne est donné entre guillemets.",
@@ -390,36 +412,84 @@ def ecrire_rapport(lignes: list[dict], s: Sources, sortie: Path) -> None:
     ]:
         doc.add_paragraph(texte, style="List Bullet")
 
-    doc.add_heading("Synthèse par équipe et par agent", level=1)
+    doc.add_heading("Synthèse par équipe et par agent" if equipe is None else "Synthèse par agent", level=1)
     df = pd.DataFrame(agents)
-    entretiens_agent = pd.Series({k: (s.equipe(k), s.agent(k)) for k in s.m.index}).value_counts()
     synthese = (df.groupby(["equipe", "agent"]).agg(erreurs=("entretien", "size"), concernes=("entretien", "nunique")).reset_index()
                 .sort_values(["equipe", "erreurs"], ascending=[True, False]))
-    tableau(doc, ["Chef d'équipe", "Agent", "Entretiens réalisés", "Entretiens avec erreur", "Erreurs"], [6.5, 9.0, 3.4, 3.6, 3.0],
+    tableau(doc, ["Équipe (n° et chef)", "Agent", "Entretiens réalisés", "Entretiens avec erreur", "Erreurs"], [6.5, 9.0, 3.4, 3.6, 3.0],
             [[r.equipe, r.agent, str(entretiens_agent.get((r.equipe, r.agent), "")), str(r.concernes), str(r.erreurs)] for r in synthese.itertuples()])
 
     entetes = ["N° entretien", "Agent", "Variable", "Valeur saisie", "Observation"]
     largeurs = [2.3, 4.3, 3.4, 5.6, 10.4]
-    doc.add_heading("Erreurs par équipe", level=1)
-    for equipe, g in df.sort_values(["equipe", "agent", "entretien"]).groupby("equipe", sort=True):
-        doc.add_heading(f"Chef d'équipe : {equipe} — {len(g)} erreur(s), {g['entretien'].nunique()} entretien(s)", level=2)
+    doc.add_heading("Erreurs par équipe" if equipe is None else "Erreurs à corriger", level=1)
+    for nom, g in df.sort_values(["equipe", "agent", "entretien"]).groupby("equipe", sort=True):
+        doc.add_heading(f"{nom} : {len(g)} erreur(s), {g['entretien'].nunique()} entretien(s)", level=2)
         tableau(doc, entetes, largeurs, [[r.entretien, r.agent, r.variable, r.valeur, r.observation] for r in g.itertuples()])
 
     sortie.parent.mkdir(parents=True, exist_ok=True)
     doc.save(sortie)
 
 
+def convertir_pdf(fichiers: list[Path]) -> list[Path]:
+    """Convertit des .docx en .pdf à côté d'eux, avec Word installé sur le poste. Renvoie les PDF écrits."""
+    try:
+        import win32com.client
+        word = win32com.client.DispatchEx("Word.Application")
+    except Exception as e:  # Word ou pywin32 absent : les .docx restent utilisables
+        print(f"Conversion PDF impossible (Word ou pywin32 indisponible : {type(e).__name__}). Les fichiers Word sont écrits.")
+        return []
+    pdfs = []
+    try:
+        word.Visible = False
+        for f in fichiers:
+            document = word.Documents.Open(str(f.resolve()), False, True)  # lecture seule
+            cible = f.with_suffix(".pdf")
+            document.SaveAs(str(cible.resolve()), 17)  # 17 = format PDF
+            document.Close(False)
+            pdfs.append(cible)
+    finally:
+        word.Quit()
+    return pdfs
+
+
+def nom_fichier(equipe: str) -> str:
+    return re.sub(r"_+", "_", re.sub(r"[^A-Za-z0-9]+", "_", equipe)).strip("_")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--sortie", type=Path)
+    ap.add_argument("--sortie", type=Path, help="fichier du rapport d'ensemble")
+    ap.add_argument("--sans-equipes", action="store_true", help="ne pas écrire les rapports par équipe")
+    ap.add_argument("--sans-pdf", action="store_true", help="ne pas convertir les rapports en PDF")
     a = ap.parse_args()
     s = Sources()
     lignes = collecter(s)
-    sortie = a.sortie or DOCUMENT / f"Rapport_erreurs_ENE_UPI_{s.export[-14:]}.docx"
+    horodatage = s.export[-14:]
+    sortie = a.sortie or DOCUMENT / f"Rapport_erreurs_ENE_UPI_{horodatage}.docx"
     ecrire_rapport(lignes, s, sortie)
     df = pd.DataFrame(lignes)
     print(df.groupby("equipe").size().to_string())
-    print(f"{len(df)} lignes. Rapport écrit : {sortie}")
+    print(f"{len(df)} lignes. Rapport d'ensemble : {sortie}")
+    if a.sans_equipes:
+        if not a.sans_pdf:
+            print(f"{len(convertir_pdf([sortie]))} PDF écrit(s).")
+        return
+    # Un rapport par équipe : même préambule, tableau de la seule équipe. Les rapports d'un export
+    # précédent sont retirés pour qu'un chef d'équipe ne reçoive pas un fichier périmé.
+    dossier = DOCUMENT / "rapports_equipes"
+    dossier.mkdir(parents=True, exist_ok=True)
+    for ancien in list(dossier.glob("Rapport_erreurs_*.docx")) + list(dossier.glob("Rapport_erreurs_*.pdf")):
+        ancien.unlink()
+    equipes = sorted({l["equipe"] for l in lignes if l["equipe"] != QUESTIONNAIRE})
+    fichiers = [dossier / f"Rapport_erreurs_{nom_fichier(equipe)}_{horodatage}.docx" for equipe in equipes]
+    for equipe, fichier in zip(equipes, fichiers):
+        ecrire_rapport(lignes, s, fichier, equipe=equipe)
+    if not a.sans_pdf:
+        print(f"{len(convertir_pdf([sortie] + fichiers))} PDF écrit(s), à côté des fichiers Word.")
+    sans_erreur = sorted({s.equipe(k) for k in s.m.index} - set(equipes))
+    print(f"{len(equipes)} rapports par équipe : {dossier}")
+    if sans_erreur:
+        print("Équipes sans erreur (pas de rapport) :", ", ".join(sans_erreur))
 
 
 if __name__ == "__main__":

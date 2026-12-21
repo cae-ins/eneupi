@@ -15,9 +15,10 @@ Deux temps, pour qu'aucun entretien ne soit rejeté sans relecture :
 
        python 02_apurement/tools/rejeter_entretiens.py --executer --fichier <classeur> [--limite 1]
 
-   Seuls les entretiens terminés (rejet du superviseur) ou approuvés par le superviseur (rejet du
-   siège) sont rejetés ; ceux déjà rejetés ou encore sur la tablette sont laissés. Un journal CSV
-   est écrit à côté du classeur.
+   Tout entretien que le serveur permet de rejeter l'est, quel que soit son statut : terminé ou
+   rejeté par le siège (rejet du superviseur), approuvé par le superviseur (rejet du siège),
+   approuvé par le siège (approbation levée, puis rejet du siège). Ceux déjà rejetés par le
+   superviseur ou encore sur la tablette sont laissés. Un journal CSV est écrit à côté du classeur.
 
 Identifiants : variables SUSO_URL, SUSO_WORKSPACE, SUSO_API_USER, SUSO_API_PASSWORD, lues dans
 l'environnement puis dans .env à la racine du dépôt (voir .env.example). Jamais dans le code.
@@ -40,10 +41,16 @@ from rapport_erreurs import QUESTIONNAIRE, RACINE, Sources, collecter  # noqa: E
 DOSSIER = RACINE / "data/sorties/rejets"
 LONGUEUR_MAX = 900     # le commentaire part dans l'adresse de la requête : on le garde court
 STATUTS_EXPORT = {65: "rejeté par le superviseur", 100: "terminé", 120: "approuvé par le superviseur", 130: "approuvé par le siège"}
-# statut réel -> action de l'API (None : ne pas rejeter)
-# Un entretien déjà rejeté par le siège est entre les mains du chef d'équipe, qui le renvoie à l'agent :
-# on ne le rejette pas une seconde fois.
-ACTIONS = {"COMPLETED": "reject", "APPROVEDBYSUPERVISOR": "hqreject"}
+# statut réel -> suite d'appels de l'API (statut absent : rien ne peut être rejeté, l'entretien est sur la tablette)
+# Consigne du 20/12/2026 : rejeter chaque fois que le serveur le permet, quel que soit le statut.
+# - rejeté par le siège : le rejet du superviseur le renvoie à l'agent ;
+# - approuvé par le siège : l'approbation est d'abord levée, puis le siège rejette.
+ACTIONS = {
+    "COMPLETED": ["reject"],
+    "REJECTEDBYHEADQUARTERS": ["reject"],
+    "APPROVEDBYSUPERVISOR": ["hqreject"],
+    "APPROVEDBYHEADQUARTERS": ["hqunapprove", "hqreject"],
+}
 
 
 def premiere_phrase(texte: str, limite: int = 170) -> str:
@@ -151,13 +158,15 @@ def executer(fichier: Path, limite: int | None, verifier: bool = False, cles: li
                     resultat, message = "INTROUVABLE", "clé absente de l'espace de travail"
                 else:
                     statut = str(trouves[0].status).upper().split(".")[-1]
-                    action = ACTIONS.get(statut, "")
-                    if not action:
-                        resultat, message = "LAISSE", "statut qui ne se rejette pas (déjà rejeté, ou entretien encore sur la tablette)"
+                    etapes = ACTIONS.get(statut, [])
+                    action = " + ".join(etapes)
+                    if not etapes:
+                        resultat, message = "LAISSE", "statut qui ne se rejette pas (déjà rejeté par le superviseur, ou entretien encore sur la tablette)"
                     elif verifier:
                         resultat, message = "A_REJETER", f"serait rejeté par « {action} » ; responsable actuel : {trouves[0].responsible_name}"
                     else:
-                        getattr(api, action)(trouves[0].id, r.commentaire)
+                        for etape in etapes:
+                            getattr(api, etape)(trouves[0].id, r.commentaire)
                         resultat = "REJETE"
             except Exception as e:  # une erreur sur un entretien n'arrête pas les autres
                 resultat, message = "ERREUR", f"{type(e).__name__} : {str(e)[:300]}"

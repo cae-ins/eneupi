@@ -489,7 +489,7 @@ bilan_ajout SC C1DC1 3 questionnaire `n'
 *********C1DC1_AUT. Préciser
 * Univers (questionnaire) : permission==1 && Activites.Contains(4) && C1DC1.Contains(9)
 * La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1].
-local univers (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__4==1)) & ((C1DC1__9==1))))
+local univers (inlist(version_questionnaire,2,4) & ((permission==1) & ((Activites__4==1)) & ((C1DC1__9==1))))
 *Etape1: Valeurs manquantes
 local anomalie C1DC1_AUT=="" & (`univers')
 count if `anomalie'
@@ -565,7 +565,7 @@ bilan_ajout SC C1E1 3 questionnaire `n'
 *********C1E1_AUT. Préciser
 * Univers (questionnaire) : permission==1 && Activites.Contains(5) && C1E1.Contains(99)
 * La condition differe selon la version du questionnaire : univers etabli version par version. Question absente des versions [1].
-local univers (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__5==1)) & ((C1E1__99==1))))
+local univers (inlist(version_questionnaire,2,4) & ((permission==1) & ((Activites__5==1)) & ((C1E1__99==1))))
 *Etape1: Valeurs manquantes
 local anomalie C1E1_AUT=="" & (`univers')
 count if `anomalie'
@@ -976,24 +976,25 @@ bilan_ajout SC C1A3_nombre 3 questionnaire `n'
 
 *********C1A3_unite. C1A3. Préciser l'unité
 * Univers (questionnaire) : permission==1 && Activites.Contains(1)
+* La forme de la reponse differe selon la version (colonnes differentes) : test etabli version par version.
 local univers (permission==1) & ((Activites__1==1))
 *Etape1: Valeurs manquantes
-local anomalie missing(C1A3_unite) & (`univers')
+local anomalie ((inlist(version_questionnaire,1) & missing(C1A3_unite__1)) | (inlist(version_questionnaire,2,4) & missing(C1A3_unite))) & (`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "C1A3_unite : reponse manquante" if `anomalie'
-    export excel `contexte' C1A3_unite commentaire using "$document/SC/C1A3_unite_Manquants.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' C1A3_unite__* C1A3_unite commentaire using "$document/SC/C1A3_unite_Manquants.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SC C1A3_unite 1 questionnaire `n'
 *Etape2: Coherence des sauts
-local anomalie !missing(C1A3_unite) & !(`univers')
+local anomalie ((inlist(version_questionnaire,1) & !missing(C1A3_unite__1)) | (inlist(version_questionnaire,2,4) & !missing(C1A3_unite))) & !(`univers')
 count if `anomalie'
 local n = r(N)
 if r(N)>0 {
     replace commentaire = "C1A3_unite : reponse hors univers" if `anomalie'
-    export excel `contexte' C1A3_unite commentaire using "$document/SC/C1A3_unite_saut.xlsx" if `anomalie', firstrow(variables) replace
+    export excel `contexte' C1A3_unite__* C1A3_unite commentaire using "$document/SC/C1A3_unite_saut.xlsx" if `anomalie', firstrow(variables) replace
     replace commentaire = ""
 }
 bilan_ajout SC C1A3_unite 2 questionnaire `n'
@@ -1049,7 +1050,7 @@ bilan_ajout SC C1A4 3 questionnaire `n'
 *********C1A4x. Préciser l'autre source d'eau
 * Univers (questionnaire) : permission==1 && Activites.Contains(1) && C1A4==9
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & (C1A4==9)))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((Activites__1==1)) & (C1A4==9)))
 *Etape1: Valeurs manquantes
 local anomalie C1A4x=="" & (`univers')
 count if `anomalie'
@@ -1114,7 +1115,7 @@ bilan_ajout SC C1A5 3 questionnaire `n'
 *********C1A5x. Préciser l'autre mode d'occupation
 * Univers (questionnaire) : permission==1 && Activites.Contains(1) && C1A5==9
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & (C1A5==9)))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((Activites__1==1)) & (C1A5==9)))
 *Etape1: Valeurs manquantes
 local anomalie C1A5x=="" & (`univers')
 count if `anomalie'
@@ -1179,7 +1180,7 @@ bilan_ajout SC C1A6 3 questionnaire `n'
 *********C1A6x. Préciser l'autre système
 * Univers (questionnaire) : permission==1 && Activites.Contains(1) && C1A6==9
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & (C1A6==9)))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((Activites__1==1)) & (C1A6==9)))
 *Etape1: Valeurs manquantes
 local anomalie C1A6x=="" & (`univers')
 count if `anomalie'
@@ -2209,7 +2210,7 @@ bilan_ajout SC C1A20_Aut_unite 2 questionnaire `n'
 *********C1A21. Avez-vous vendu des résidus de la production de « %rostertitle% » des « 12 derniers mois » ?
 * Univers (questionnaire) : permission==1 && Activites.Contains(1) && Activites.Contains(1)
 * La condition differe selon la version du questionnaire : univers etabli version par version.
-local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)) & (C1A==1))) | (inlist(version_questionnaire,2) & ((permission==1) & ((Activites__1==1)) & ((Activites__1==1))))
+local univers (inlist(version_questionnaire,1) & ((permission==1) & ((Activites__1==1)) & (C1A==1))) | (inlist(version_questionnaire,2,4) & ((permission==1) & ((Activites__1==1)) & ((Activites__1==1))))
 *Etape1: Valeurs manquantes
 local anomalie missing(C1A21) & (`univers')
 count if `anomalie'
