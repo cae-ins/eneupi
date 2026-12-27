@@ -1,0 +1,806 @@
+% Note méthodologique de l'ENE-UPI. Plan de la note de l'ENE-M (dépôt ENE_METHOD_DOCS),
+% mise en forme propre à l'ENE-UPI : police Aptos, couleurs du logo de l'ANStat.
+% Elle succède à la méthodologie du 8 décembre 2026 (gen_methodologie.py).
+% Compilation : xelatex Note_Methodologique_ENE_UPI.tex (trois passes), voir README.md.
+\documentclass[11pt, a4paper]{article}
+
+%% ─── Packages ────────────────────────────────────────────────────────────────
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\usepackage[french]{babel}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{parskip}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage{hyperref}
+
+%% ─── Polices ─────────────────────────────────────────────────────────────────
+% Aptos est fournie avec Microsoft 365 et n'est pas redistribuable : ses fichiers sont lus dans
+% polices/ (hors git, voir README.md), sinon dans le système. À défaut, TeX Gyre Heros.
+\IfFileExists{polices/Aptos-Regular.ttf}{%
+  \setmainfont{Aptos}[Path=polices/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold,
+    ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+  \newfontfamily\policetitre{AptosDisplay}[Ligatures=TeX, Path=polices/, Extension=.ttf, UprightFont=*-Regular,
+    BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+}{\IfFontExistsTF{Aptos}{%
+  \setmainfont{Aptos}
+  \newfontfamily\policetitre{Aptos}[Ligatures=TeX]
+}{%
+  \setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \let\policetitre\relax
+}}
+\IfFileExists{polices/AptosMono-Regular.ttf}{\setmonofont{AptosMono-Regular.ttf}[Path=polices/, Scale=0.92]}{}
+\setmathfont{FiraMath-Regular.otf}
+\setmathfont{latinmodern-math.otf}[range="22A4]  % symbole de transposition, absent de Fira Math
+\renewcommand{\boldsymbol}[1]{\symbf{#1}}
+
+%% ─── Couleurs du logo de l'ANStat ────────────────────────────────────────────
+\definecolor{vert}{HTML}{3F5B4F}
+\definecolor{vertclair}{HTML}{F1F5F3}
+\definecolor{vertmoyen}{HTML}{DCE6E1}
+\definecolor{orange}{HTML}{F29222}
+\definecolor{gris}{HTML}{5F6B66}
+
+%% ─── Mise en page ────────────────────────────────────────────────────────────
+\geometry{a4paper, top=2.6cm, bottom=2.4cm, left=2.5cm, right=2.5cm, headheight=16pt, headsep=0.7cm}
+\linespread{1.08}
+\emergencystretch=3em
+\widowpenalty=10000
+\clubpenalty=10000
+\hyphenation{ENSETE ENSESI Abidjan}
+\frenchsetup{StandardLayout=true, SmallCapsFigTabCaptions=false}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrule}{{\color{vertmoyen}\hrule height 0.8pt}}
+\fancyhead[L]{\footnotesize\color{vert}\textbf{ENE -- Composante UPI}}
+\fancyhead[R]{\footnotesize\color{gris}Note méthodologique -- Décembre 2026}
+\fancyfoot[R]{\small\color{vert}\textbf{\thepage}}
+\hypersetup{colorlinks=true, linkcolor=vert, urlcolor=vert, citecolor=vert, bookmarksnumbered=true,
+  pdftitle={Enquête Nationale sur l'Emploi, composante UPI : note méthodologique},
+  pdfauthor={Agence Nationale de la Statistique}, pdflang={fr}}
+
+%% ─── Titres et sommaire ──────────────────────────────────────────────────────
+\titleformat{\section}{\policetitre\LARGE\bfseries\color{vert}}{\textcolor{orange}{\thesection}}{0.6em}{}
+  [\vspace{2pt}{\color{orange}\hrule height 1.5pt}]
+\titleformat{\subsection}{\policetitre\large\bfseries\color{vert}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{gris}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{26pt}{12pt}
+\titlespacing*{\subsection}{0pt}{16pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{12pt}{3pt}
+\AddToHook{cmd/section/before}{\Needspace{8\baselineskip}}  % pas de titre isolé en bas de page
+\titlecontents{section}[1.8em]{\addvspace{9pt}\bfseries\color{vert}}
+  {\contentslabel{1.8em}}{\hspace*{-1.8em}}{\hfill\contentspage}
+\titlecontents{subsection}[4.4em]{\small\addvspace{1pt}}
+  {\contentslabel{2.6em}}{}{\titlerule*[0.6em]{\textcolor{gris}{.}}\contentspage}
+\setcounter{tocdepth}{2}
+
+%% ─── Listes, tableaux et figures ─────────────────────────────────────────────
+\setlist[itemize]{leftmargin=1.6em, label={\textcolor{orange}{\rule[0.25ex]{0.9ex}{0.9ex}}}}
+\setlist[enumerate]{leftmargin=2.4em, font=\color{vert}\bfseries}
+\captionsetup{font=small, labelfont={bf, color=vert}, textfont=bf, labelsep=endash, skip=6pt}
+\addto\captionsfrench{\renewcommand{\contentsname}{Sommaire}\renewcommand{\tablename}{Tableau}%
+  \renewcommand{\figurename}{Figure}\renewcommand{\refname}{Références}}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\entete}{\rowcolor{vert}}                      % ligne d'en-tête
+\newcommand{\tete}[1]{\textcolor{white}{\textbf{#1}}}      % cellule d'en-tête
+\newcommand{\total}{\rowcolor{vertmoyen}}                  % ligne d'ensemble
+\newcommand{\filet}{\arrayrulecolor{vertmoyen}\hline}      % filet entre deux lignes
+\newcommand{\filetfin}{\arrayrulecolor{vert}\hline}        % filet de fin de tableau
+\newcommand{\rubrique}[1]{\rowcolor{vertmoyen}\multicolumn{2}{l}{\textcolor{vert}{\textbf{#1}}}}
+\newcommand{\notetableau}[1]{\vspace{2pt}{\footnotesize\color{gris}#1\par}}
+
+\begin{document}
+
+%% ─── Page de titre ───────────────────────────────────────────────────────────
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[vert] (current page.south west) rectangle ($(current page.north east)+(0,-11.2cm)$);
+  \fill[orange] ($(current page.north west)+(0,-11.2cm)$) rectangle ($(current page.north east)+(0,-11.45cm)$);
+  \node[anchor=center] at ($(current page.north)+(0,-5cm)$) {\includegraphics[width=9.5cm]{logo_anstat.png}};
+  \node[anchor=center, text=vert, font=\policetitre\Large\bfseries] at ($(current page.north)+(0,-8.8cm)$)
+    {Agence Nationale de la Statistique};
+  \node[anchor=north west, text=white, text width=16cm, align=left, inner sep=0pt]
+    at ($(current page.north west)+(2.5cm,-13.6cm)$) {%
+    {\policetitre\fontsize{27}{33}\selectfont\bfseries Enquête Nationale sur l'Emploi~:\par}\vspace{0.35cm}
+    {\policetitre\fontsize{21}{27}\selectfont Composante Unités de Production Informelle\par}\vspace{1.1cm}
+    {\color{orange}\rule{3cm}{2.5pt}\par}\vspace{0.9cm}
+    {\policetitre\fontsize{19}{24}\selectfont\bfseries Note méthodologique\par}};
+  \node[anchor=south west, text=white, font=\large, inner sep=0pt]
+    at ($(current page.south west)+(2.5cm,2.3cm)$) {Version mise à jour -- Décembre 2026};
+\end{tikzpicture}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\setcounter{page}{1}
+\tableofcontents
+\newpage
+
+%% ─── Introduction ────────────────────────────────────────────────────────────
+\section{Introduction}
+
+L'Enquête Nationale sur l'Emploi auprès des Unités de Production Informelle (ENE-UPI) mesure l'offre d'emploi de l'économie informelle en Côte d'Ivoire. Son premier cycle porte sur 6\,038 unités de production informelle (UPI), agricoles et non agricoles, réparties dans les 33 régions du pays. Ces unités sont tirées parmi les 8\,438 chefs d'UPI repérés par l'enquête emploi auprès des ménages (ENE-M) au premier trimestre 2026. La collecte se déroule de décembre 2026 à janvier 2027.
+
+La présente note décrit la méthodologie de ce premier cycle~: la population cible, l'échantillonnage, le déroulement de la collecte, les outils de collecte, l'apurement, la pondération, l'estimation de la précision et la diffusion. Elle remplace la note du 8 décembre 2026 et décrit les traitements tels qu'ils sont programmés. Les choix retenus tiennent compte de l'opération pilote de janvier 2025 et du test cognitif du questionnaire.
+
+\subsection{Contexte}
+
+Le gouvernement ivoirien a intégré l'analyse de l'emploi dans ses Plans Nationaux de Développement et a adopté en 2012 la réalisation d'une enquête annuelle sur l'emploi. Cette décision a donné naissance à l'Enquête Nationale sur la Situation de l'Emploi et du Travail des Enfants (ENSETE) en 2013, puis à l'Enquête Nationale sur la Situation de l'Emploi et du Secteur Informel (ENSESI) en 2016, à l'Enquête Régionale Intégrée sur l'Emploi et le Secteur Informel (ERI-ESI) en 2017 et à l'Enquête Nationale sur l'Emploi (ENE) en 2019.
+
+L'Agence Nationale de la Statistique (ANStat) a engagé une réforme de ce dispositif avec la Direction Générale de l'Emploi, l'Agence Emploi Jeunes et l'Observatoire National de l'Emploi et de la Formation. La réforme applique les résolutions de la Conférence Internationale des Statisticiens du Travail (CIST). Elle repose sur trois opérations~:
+\begin{itemize}[noitemsep]
+  \item l'enquête auprès des ménages (ENE-M), qui renseigne sur la demande d'emploi~;
+  \item l'enquête auprès des entreprises formelles~;
+  \item l'enquête auprès des UPI (ENE-UPI), qui renseigne sur l'offre d'emploi de l'économie informelle.
+\end{itemize}
+
+L'ENE-UPI couvre les unités de production agricoles. La résolution concernant les statistiques de l'économie informelle, adoptée par la 21\textsuperscript{e} CIST en octobre 2023, ne les exclut pas de l'économie informelle~\cite{cist2023}.
+
+\subsection{Objectifs}
+
+L'enquête a pour objectif général d'appréhender l'offre d'emploi de l'économie informelle. Elle vise plus précisément à~:
+\begin{enumerate}[label=(\roman*), noitemsep]
+  \item identifier les potentialités des UPI~: création et destruction d'emplois, caractéristiques des chefs d'UPI, comptes des UPI~;
+  \item mesurer la contribution du secteur informel à la richesse nationale~: chiffre d'affaires, production, valeur ajoutée, revenu mixte~;
+  \item décrire les emplois occupés et les emplois vacants~;
+  \item identifier les branches d'activité porteuses de croissance de l'emploi~;
+  \item identifier les contraintes liées à la formalisation et catégoriser les UPI pour mieux cibler les actions de formalisation~;
+  \item connaître les besoins, les contraintes et les opportunités des UPI.
+\end{enumerate}
+
+\subsection{Vue d'ensemble du dispositif}
+
+La Figure~\ref{fig:dispositif} résume le dispositif, du repérage des chefs d'UPI dans l'ENE-M à la diffusion des résultats.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  boite/.style={fill=vertclair, text width=12.6cm, align=left, inner xsep=12pt, inner ysep=7pt, font=\small},
+  fleche/.style={-{Latex[length=2.5mm]}, thick, orange}, node distance=0.55cm]
+  \node[boite] (a) {\textcolor{vert}{\textbf{Première phase du sondage~: ENE-M, premier trimestre 2026}}\\ Repérage des chefs d'UPI dans le module Emploi~: 8\,438 UPI};
+  \node[boite, below=of a] (b) {\textcolor{vert}{\textbf{Seconde phase du sondage~: tirage des UPI}}\\ Toutes les UPI non agricoles (3\,788) et 2\,250 UPI agricoles sur 4\,650\\ Échantillon~: 6\,038 UPI};
+  \node[boite, below=of b] (c) {\textcolor{vert}{\textbf{Collecte, décembre 2026 -- janvier 2027}}\\ Visite unique, entretien en face-à-face sur tablette, 17 équipes};
+  \node[boite, below=of c] (d) {\textcolor{vert}{\textbf{Apurement}}\\ Contrôles quotidiens, rapports d'erreurs par équipe, codification};
+  \node[boite, below=of d] (e) {\textcolor{vert}{\textbf{Pondération et précision}}\\ Poids de base, non-réponse, calage sur l'ENE-M, variance en deux phases};
+  \node[boite, below=of e] (f) {\textcolor{vert}{\textbf{Tabulation et diffusion}}\\ Indicateurs, mesures de précision, rapport d'enquête};
+  \foreach \x/\y in {a/b, b/c, c/d, d/e, e/f} \draw[fleche] (\x) -- (\y);
+  \foreach \x in {a,...,f} \fill[vert] (\x.north west) rectangle ($(\x.south west)+(3pt,0)$);
+\end{tikzpicture}
+\caption{Dispositif de l'ENE-UPI, du repérage des UPI à la diffusion}
+\label{fig:dispositif}
+\end{figure}
+
+%% ─── Population cible ────────────────────────────────────────────────────────
+\section{Population cible}
+
+\subsection{Définition de l'Unité de Production Informelle}
+
+La population cible est l'ensemble des UPI exerçant en Côte d'Ivoire. Selon la résolution de la 21\textsuperscript{e} CIST~\cite{cist2023}, le secteur informel regroupe les unités économiques qui produisent des biens et des services principalement destinés au marché, dans le but d'obtenir un revenu et un profit, et qui ne sont pas formellement reconnues par les autorités publiques comme des producteurs marchands distincts.
+
+L'enquête retient comme UPI toute unité de production marchande dirigée par un employeur ou un travailleur à son compte et qui~:
+\begin{itemize}[noitemsep]
+  \item n'est ni érigée en société ni dotée d'une existence légale déclarée~;
+  \item n'est pas enregistrée au registre du commerce et du crédit mobilier, et n'a ni déclaration fiscale d'existence ni numéro de compte contribuable~;
+  \item ne tient pas de comptabilité formelle, selon le système OHADA ou une comptabilité harmonisée.
+\end{itemize}
+
+Les unités agricoles qui remplissent ces conditions font partie du champ~: agriculture, élevage, sylviculture, pêche et aquaculture. Sont exclus du champ~:
+\begin{itemize}[noitemsep]
+  \item les administrations publiques, les entreprises publiques et parapubliques, les organisations internationales et les ambassades~;
+  \item les ménages qui produisent principalement pour leur propre consommation~;
+  \item les organisations sans but lucratif au service des ménages~;
+  \item les activités illicites.
+\end{itemize}
+
+\subsection{Repérage des chefs d'UPI dans l'ENE-M}
+
+Les chefs d'UPI sont repérés dans le module Emploi de l'ENE-M. Est chef d'UPI toute personne en emploi qui remplit deux conditions dans son emploi principal. Elle est employeur ou travaille à son compte, ce qui correspond aux groupes 1 et 2 de la Classification Internationale de la Situation dans l'Emploi (CISE-18). Son unité de production est classée dans le secteur informel.
+
+Pour un employeur ou un travailleur à son compte, l'unité est formelle si l'une des conditions suivantes est remplie. Les codes entre parenthèses sont ceux des questions du module Emploi.
+\begin{itemize}[noitemsep]
+  \item Elle est érigée en société ou dispose d'une existence légale (EP14b).
+  \item Elle est immatriculée au registre du commerce (EP20).
+  \item Elle dispose d'une déclaration fiscale d'existence ou d'un numéro de contribuable (EP22).
+  \item Elle tient une comptabilité OHADA ou harmonisée (EP24).
+\end{itemize}
+Les autres unités sont classées dans le secteur informel. Cette règle est celle que l'ENE-M utilise pour mesurer la formalité du secteur.
+
+La déclaration des salariés à la Caisse Nationale de Prévoyance Sociale (CNPS) est aussi un critère de formalité d'une unité. Dans l'ENE-M, ce critère s'applique aux réponses des salariés. L'enquête ne relie pas un salarié à l'employeur qui dirige son unité. Le critère n'intervient donc pas dans le repérage des chefs d'UPI.
+
+%% ─── Échantillonnage ─────────────────────────────────────────────────────────
+\section{Échantillonnage}
+
+\subsection{Sondage en deux phases}
+
+L'enquête est une enquête mixte, auprès des ménages puis des unités de production, selon le schéma dit \guillemotleft~1-2~\guillemotright{}~\cite{bit2013}. La première phase du sondage est l'ENE-M, dont le module Emploi repère les personnes qui dirigent une UPI. La liste de ces chefs d'UPI constitue la base de sondage de la seconde phase, réalisée auprès des UPI. L'unité d'observation est l'UPI. Le répondant est son chef ou, à défaut, son gérant.
+
+L'ENE-UPI n'est pas une enquête par panel. Elle est annuelle. Chaque cycle part des ménages enquêtés par l'ENE-M au premier trimestre et est indépendant du précédent.
+
+\subsection{Première phase~: l'échantillon de l'ENE-M}
+
+L'échantillon de l'ENE-M est stratifié par région administrative. Cinquante-six (56) zones de dénombrement (ZD) sont tirées par région, et cent quatre (104) dans le district autonome d'Abidjan, avec une probabilité proportionnelle à leur taille. Les ZD d'une région sont réparties en huit sous-échantillons, qui entrent dans l'échantillon l'un après l'autre selon un schéma rotatif \guillemotleft~2\,--\,2, trimestriel~\guillemotright{}. Chaque ZD est divisée en six segments. À l'entrée d'un segment dans l'échantillon, ses ménages sont dénombrés et douze ménages sont tirés de façon systématique. Un ménage est interrogé quatre fois au plus, en face-à-face la première fois, puis par téléphone. La note méthodologique de la composante Ménages décrit ce plan en détail.
+
+Pour le premier cycle, la base de sondage est constituée des chefs d'UPI repérés dans les ménages enquêtés au premier trimestre 2026, quel que soit leur rang d'interrogation. Elle compte 8\,438 UPI, dont 3\,788 non agricoles et 4\,650 agricoles. Seul l'emploi principal sert au repérage. Les autres activités du chef d'UPI sont recensées pendant l'entretien.
+
+\subsection{Seconde phase~: tirage des UPI}
+
+Toutes les UPI non agricoles de la base sont retenues. Les UPI agricoles, plus nombreuses, font l'objet d'un tirage~: 2\,250 sont retenues sur 4\,650. Est agricole une UPI dont l'activité principale relève de la section A de la Classification Ivoirienne des Activités et des Produits (CIAP). L'échantillon compte ainsi 6\,038 UPI (Tableau~\ref{tab:echantillon}).
+
+\begin{table}[H]
+\centering
+\caption{Base de sondage, échantillon et entretiens attendus}
+\label{tab:echantillon}
+\begin{tabular}{lrrrr}
+\entete
+ & \tete{Base} & \tete{Échantillon} & \tete{Taux de sondage} & \tete{Entretiens attendus} \\
+UPI non agricoles & 3\,788 & 3\,788 & 1 & 3\,409 \\
+\filet
+UPI agricoles & 4\,650 & 2\,250 & 0,484 & 2\,025 \\
+\total
+\textbf{Ensemble} & \textbf{8\,438} & \textbf{6\,038} & \textbf{0,716} & \textbf{5\,434} \\
+\filetfin
+\end{tabular}
+
+\smallskip
+\notetableau{Source~: ANStat, ENE-M du premier trimestre 2026~; tirage du 8 décembre 2026.\\ Les entretiens attendus sont calculés pour une non-réponse de 10\,\%.}
+\end{table}
+
+Le tirage des UPI agricoles est systématique, à probabilités égales. Le pas de tirage vaut $p = 4\,650/2\,250 \approx 2{,}067$. Le tirage suit trois étapes~:
+\begin{enumerate}[label=(\roman*), noitemsep]
+  \item la liste des UPI agricoles est triée par région, puis par classe de la CIAP (code à sept caractères), puis par milieu de résidence, enfin par identifiant du ménage et de la personne~;
+  \item un nombre $u$ est tiré au hasard entre 0 et $p$~;
+  \item l'UPI de rang $r$ est retenue si l'intervalle $]r-1 \,;\, r]$ contient l'un des points $u$, $u+p$, $u+2p$, etc.
+\end{enumerate}
+
+Ce tri assure une stratification implicite. Chaque région est représentée à peu près en proportion de sa place dans la base, et il en va de même pour chaque activité à l'intérieur d'une région. Le Tableau~\ref{tab:ciap} le vérifie par groupe de la CIAP. Le tirage est reproductible~: le programme utilise une graine fixée, qui n'est plus modifiée une fois la liste diffusée.
+
+Le tirage n'utilise pas de variable de taille. Un tirage proportionnel au poids de l'ENE-M donnerait à 494 UPI une probabilité supérieure à 1. Le tirage à probabilités égales ne détériore presque pas la précision~: l'effet de plan dû à l'inégalité des poids est de 1,71 dans la base et de 1,69 dans l'échantillon.
+
+\begin{table}[H]
+\centering
+\caption{UPI agricoles par groupe de la CIAP}
+\label{tab:ciap}
+\begin{tabular}{L{9.6cm}rr}
+\entete
+\tete{Groupe de la CIAP} & \tete{Base} & \tete{UPI tirées} \\
+A0101 Agriculture vivrière & 1\,851 & 897 \\
+\filet
+A0102 Agriculture destinée à l'industrie ou à l'exportation & 2\,577 & 1\,246 \\
+\filet
+A0103 Élevage et chasse & 142 & 70 \\
+\filet
+A0104 Activités annexes à l'agriculture, l'élevage et la chasse & 30 & 11 \\
+\filet
+A0202 Cueillette, récolte de produits forestiers non ligneux & 9 & 3 \\
+\filet
+A0301 Pêche & 38 & 21 \\
+\filet
+A0302 Aquaculture, pisciculture & 3 & 2 \\
+\total
+\textbf{Ensemble} & \textbf{4\,650} & \textbf{2\,250} \\
+\filetfin
+\end{tabular}
+
+\smallskip
+\notetableau{Source~: ANStat, ENE-M du premier trimestre 2026~; tirage du 8 décembre 2026.}
+\end{table}
+
+Le Tableau~\ref{tab:regions} donne la répartition de la base et de l'échantillon par région. La dernière colonne indique la phase de collecte de la région (section \textit{Déroulement de l'enquête}).
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{L{3.1cm}L{3.3cm}R{1.0cm}R{1.7cm}R{1.7cm}R{2.1cm}C{1.2cm}}
+\caption{Répartition des UPI par région~: base de sondage et échantillon}
+\label{tab:regions}\\
+\entete
+\tete{DR} & \tete{Région} & \tete{Base} & \tete{Non agricoles} & \tete{Agricoles tirées} & \tete{Échantillon} & \tete{Phase} \\
+\endfirsthead
+\multicolumn{7}{c}{\tablename~\thetable{} -- suite}\\
+\entete
+\tete{DR} & \tete{Région} & \tete{Base} & \tete{Non agricoles} & \tete{Agricoles tirées} & \tete{Échantillon} & \tete{Phase} \\
+\endhead
+\filetfin
+\endfoot
+ABENGOUROU & INDENIE-DJUABLIN & 150 & 81 & 33 & 114 & 2 \\ \filet
+ABENGOUROU & SUD-COMOE & 150 & 116 & 17 & 133 & 1 \\ \filet
+ABIDJAN & AUTONOME D'ABIDJAN & 291 & 283 & 4 & 287 & 1 \\ \filet
+ABIDJAN & GRANDS-PONTS & 198 & 131 & 33 & 164 & 1 \\ \filet
+AGBOVILLE & AGNEBY-TIASSA & 190 & 106 & 40 & 146 & 1 \\ \filet
+AGBOVILLE & LA ME & 191 & 118 & 35 & 153 & 1 \\ \filet
+BONDOUKOU & BOUNKANI & 321 & 58 & 127 & 185 & 2 \\ \filet
+BONDOUKOU & GONTOUGO & 286 & 87 & 97 & 184 & 2 \\ \filet
+BOUAKE & GBEKE & 204 & 167 & 18 & 185 & 2 \\ \filet
+BOUAKE & HAMBOL & 301 & 99 & 97 & 196 & 2 \\ \filet
+DALOA & HAUT-SASSANDRA & 246 & 83 & 79 & 162 & 2 \\ \filet
+DALOA & MARAHOUE & 240 & 98 & 68 & 166 & 2 \\ \filet
+DAOUKRO & IFFOU & 271 & 92 & 87 & 179 & 2 \\ \filet
+DAOUKRO & MORONOU & 220 & 74 & 71 & 145 & 2 \\ \filet
+GAGNOA & GÔH & 246 & 138 & 53 & 191 & 2 \\ \filet
+GAGNOA & LÔH-DJIBOUA & 266 & 135 & 63 & 198 & 2 \\ \filet
+KORHOGO & BAGOUE & 349 & 162 & 90 & 252 & 2 \\ \filet
+KORHOGO & PORO & 176 & 137 & 19 & 156 & 2 \\ \filet
+KORHOGO & TCHOLOGO & 194 & 83 & 54 & 137 & 2 \\ \filet
+MAN & CAVALLY & 210 & 83 & 62 & 145 & 2 \\ \filet
+MAN & GUEMON & 378 & 118 & 126 & 244 & 2 \\ \filet
+MAN & TONKPI & 222 & 120 & 49 & 169 & 2 \\ \filet
+ODIENNE & BAFING & 496 & 139 & 173 & 312 & 2 \\ \filet
+ODIENNE & FOLON & 332 & 41 & 141 & 182 & 2 \\ \filet
+ODIENNE & KABADOUGOU & 302 & 144 & 76 & 220 & 2 \\ \filet
+SAN-PEDRO & GBÔKLE & 195 & 73 & 59 & 132 & 2 \\ \filet
+SAN-PEDRO & NAWA & 315 & 146 & 82 & 228 & 2 \\ \filet
+SAN-PEDRO & SAN-PEDRO & 146 & 79 & 32 & 111 & 2 \\ \filet
+SEGUELA & BERE & 245 & 72 & 83 & 155 & 2 \\ \filet
+SEGUELA & WORODOUGOU & 419 & 145 & 133 & 278 & 2 \\ \filet
+YAMOUSSOUKRO & BELIER & 236 & 140 & 46 & 186 & 2 \\ \filet
+YAMOUSSOUKRO & N'ZI & 288 & 117 & 83 & 200 & 2 \\ \filet
+YAMOUSSOUKRO & YAMOUSSOUKRO & 164 & 123 & 20 & 143 & 2 \\
+\total
+\textbf{Ensemble} & \textbf{33 régions} & \textbf{8\,438} & \textbf{3\,788} & \textbf{2\,250} & \textbf{6\,038} & \\
+\end{longtable}
+}
+
+\notetableau{\textbf{Lecture~:} DR = direction régionale de l'ANStat. L'échantillon d'une région est la somme de ses UPI non agricoles et de ses UPI agricoles tirées. Les cinq régions de la première phase de collecte comptent 883 UPI, les 28 autres 5\,155.}
+
+\subsection{Taille de l'échantillon et non-réponse attendue}
+
+Les UPI non répondantes ne sont pas remplacées. L'objectif est d'environ 5\,500 entretiens. Il est atteint si la non-réponse ne dépasse pas 9\,\%. Le Tableau~\ref{tab:nonreponse} donne le nombre d'entretiens pour trois taux de non-réponse. Le premier, 7,4\,\%, est celui des chefs d'UPI dans l'ERI-ESI de 2017.
+
+\begin{table}[H]
+\centering
+\caption{Entretiens réalisés selon le taux de non-réponse}
+\label{tab:nonreponse}
+\begin{tabular}{lrrr}
+\entete
+\tete{Taux de non-réponse} & \tete{7,4\,\%} & \tete{10\,\%} & \tete{15\,\%} \\
+UPI non agricoles & 3\,508 & 3\,409 & 3\,220 \\
+\filet
+UPI agricoles & 2\,084 & 2\,025 & 1\,912 \\
+\total
+\textbf{Ensemble} & \textbf{5\,591} & \textbf{5\,434} & \textbf{5\,132} \\
+\filetfin
+\end{tabular}
+
+\smallskip
+\notetableau{Chaque ligne est arrondie séparément. Pour 7,4\,\%, la somme des deux premières lignes dépasse ainsi d'une unité la ligne Ensemble, calculée sur les 6\,038 UPI.}
+\end{table}
+
+%% ─── Déroulement de l'enquête ────────────────────────────────────────────────
+\section{Déroulement de l'enquête}
+
+\subsection{Calendrier et organisation}
+
+La collecte est assurée par 17 équipes de quatre agents, dont un chef d'équipe. Chaque équipe dispose d'un véhicule. En raison des fêtes de fin d'année, la collecte est organisée en deux phases, séparées par une pause du 24 décembre 2026 au 3 janvier 2027 (Tableau~\ref{tab:phases}). Ces phases de collecte sont distinctes des deux phases du sondage décrites à la section précédente.
+
+\begin{table}[htbp]
+\centering
+\caption{Phases de la collecte du premier cycle}
+\label{tab:phases}
+\footnotesize
+\begin{tabular}{L{3.2cm}L{5.6cm}L{5.6cm}}
+\entete
+ & \tete{Première phase de collecte} & \tete{Seconde phase de collecte} \\
+Période & 15 -- 23 décembre 2026 & 4 -- 30 janvier 2027 \\
+\filet
+Détail & Déploiement des équipes le 15, collecte du 16 au 23 & Déploiement le 4, collecte du 5 au 29, retour des équipes le 30 \\
+\filet
+Régions & Cinq régions~: district autonome d'Abidjan, Grands-Ponts, Agnéby-Tiassa, La Mé et Sud-Comoé & Les 28 autres régions \\
+\filet
+UPI de l'échantillon & 883 & 5\,155 \\
+\filet
+Rythme prévu par agent & 2 UPI par jour & 3 UPI par jour \\
+\filetfin
+\end{tabular}
+\end{table}
+
+Les UPI de la première phase restées sans entretien, par exemple après une absence ou un rendez-vous reporté, sont reprogrammées pendant la seconde phase.
+
+Quatre-vingt-cinq agents sont formés à Abidjan du 7 au 14 décembre 2026, en salle puis lors d'une sortie de terrain de deux jours. Soixante-huit sont retenus, dont les 17 chefs d'équipe, et 17 sont inscrits sur une liste de réserve. Les autorités administratives et les populations des 33 régions sont informées de l'enquête du 10 décembre 2026 au 9 janvier 2027, notamment par les radios de proximité.
+
+\subsection{Traitement d'une UPI}
+
+Chaque UPI fait l'objet d'une visite unique. L'enquête ne comporte pas de réinterrogation. L'entretien se déroule en face-à-face, sur tablette, sur le lieu d'activité de l'UPI ou, à défaut, au domicile du chef ou du gérant. L'agent suit les étapes suivantes~:
+\begin{enumerate}[label=(\roman*), noitemsep]
+  \item il prend contact avec le chef de l'UPI à partir des informations de l'ENE-M et convient d'un rendez-vous~;
+  \item il vérifie, par les questions filtres, que l'unité remplit les conditions d'une UPI~;
+  \item il administre le questionnaire, le relit et le synchronise le jour même.
+\end{enumerate}
+
+Une UPI n'est classée en non-réponse qu'après au moins trois tentatives, à des jours et à des heures différents. Le résultat de chaque visite est enregistré dans l'une des catégories suivantes~: entretien complet, entretien partiel, UPI disparue, refus, chef injoignable, existence de l'UPI inconnue. Pour une UPI disparue, l'agent renseigne le motif de la disparition.
+
+\subsection{Contrôle de la qualité}
+
+Le chef d'équipe vérifie chaque questionnaire dans les 24 heures, puis le valide ou le renvoie à l'agent. Une cellule centrale produit chaque jour des contrôles sur la durée des entretiens, les valeurs extrêmes, les unités de mesure, les coordonnées GPS, le taux de réponse et le rythme par agent. Les anomalies sont renvoyées aux équipes, qui les corrigent sous 48 heures. La supervision de terrain est commune à l'ENE-M et à l'ENE-UPI. Les superviseurs observent des entretiens et réalisent des contre-enquêtes auprès de 10\,\% des UPI.
+
+%% ─── Outils de collecte ──────────────────────────────────────────────────────
+\section{Outils de Collecte}
+
+La collecte repose sur un questionnaire unique, administré en une seule fois. Il reprend les identifiants du ménage et de la personne dans l'ENE-M, ce qui permet de rattacher chaque UPI à son ménage et de lui attribuer son poids.
+
+\subsubsection*{Questions filtres}
+
+Le questionnaire s'ouvre sur un bloc de questions filtres, posé à toutes les UPI. Ces questions reprennent les termes du module Emploi de l'ENE-M, afin que les réponses des deux enquêtes soient comparables. Elles portent sur~:
+\begin{itemize}[noitemsep]
+  \item l'existence légale de l'unité et son statut juridique~;
+  \item l'immatriculation au registre du commerce~;
+  \item la déclaration fiscale d'existence~;
+  \item le numéro de compte contribuable~;
+  \item l'immatriculation de l'unité à la CNPS~;
+  \item le système de comptabilité~;
+  \item la destination de la production.
+\end{itemize}
+
+Une unité qui paraît formelle n'interrompt pas l'entretien. Le questionnaire est rempli en entier et l'apurement signale l'unité. Le compte contribuable et la CNPS n'entrent pas dans la règle de repérage. Ces deux questions, avec celle sur le régime fiscal, permettent de classer aussi les unités selon la règle de l'Organisation Internationale du Travail (OIT).
+
+\subsubsection*{Questionnaire UPI}
+
+Après l'identification de l'UPI et les questions filtres, le questionnaire comprend les sections suivantes~:
+\begin{itemize}[noitemsep]
+  \item A. Caractéristiques de l'unité de production informelle~;
+  \item B. Caractéristiques de la main-d'\oe{}uvre~;
+  \item C. Production et vente~;
+  \item D. Dépenses et charges~;
+  \item E. Financement et endettement~;
+  \item G. Difficultés et perspectives~;
+  \item H. Conjoncture et perspectives~;
+  \item I. Sécurité sociale, santé et sécurité au travail~;
+  \item J. Migrants.
+\end{itemize}
+
+Un bloc sur la pluriactivité recense les autres activités du chef d'UPI.
+
+\subsubsection*{Questionnaire complémentaire}
+
+Le questionnaire a été corrigé pendant la première phase de collecte. Ses deux premières versions ne recueillaient ni les achats de marchandises du commerce ni le montant des intrants agricoles. Un questionnaire complémentaire, administré par rappel, recueille ces montants auprès des UPI interrogées avec ces deux versions.
+
+%% ─── Apurement ───────────────────────────────────────────────────────────────
+\section{Apurement des données}
+
+L'apurement suit les principes de l'ENE-M. Un programme est écrit par section du questionnaire. Chaque question fait l'objet de quatre contrôles~: valeurs manquantes, respect des sauts, modalités admises, cohérence avec les autres réponses. Le questionnaire ayant changé de version pendant la collecte, chaque entretien est contrôlé avec les conditions de la version qui a servi à le réaliser.
+
+L'apurement ne modifie pas les données d'origine. Les anomalies sont comptées, exportées et inscrites dans un bilan. Les étapes sont les suivantes~:
+\begin{enumerate}[label=(\roman*), noitemsep]
+  \item vérification de la formalité de l'unité, avec la règle de repérage de l'ENE-M appliquée aux réponses aux questions filtres~; une unité formelle est signalée, sans être supprimée~;
+  \item rattachement de chaque entretien à une UPI de la liste tirée et repérage des doublons~;
+  \item détermination du résultat de la visite, d'après le parcours suivi dans le questionnaire~;
+  \item contrôles par section, puis rapports d'erreurs transmis à chaque équipe~;
+  \item recodage des réponses \guillemotleft~Autre à préciser~\guillemotright{} et codification des activités, des professions et des produits.
+\end{enumerate}
+
+Un entretien qui comporte des erreurs est rejeté dans l'application de collecte. Il revient alors à l'agent, qui le corrige. Lorsqu'une UPI compte plusieurs entretiens, le premier entretien complet est retenu.
+
+%% ─── Pondération et Précision ────────────────────────────────────────────────
+\section{Pondération et Précision de l'enquête}
+
+L'enquête n'étant pas un panel, seule une pondération transversale est calculée. Elle comprend trois étapes~: le poids de base, la correction de la non-réponse et le calage. Les poids définitifs sont calculés lorsque la collecte est achevée dans les 33 régions.
+
+\subsection{Poids de base}
+
+On note $s_1$ l'ensemble des chefs d'UPI repérés dans l'ENE-M et $s_a \subset s_1$ l'échantillon des UPI tirées. On note $w_{1i}$ le poids final du chef de l'UPI $i$ dans l'ENE-M du premier trimestre 2026. Ce poids intègre les probabilités d'inclusion, la correction de la non-réponse et le calage de la première phase. La probabilité d'inclusion de seconde phase est~:
+
+\begin{equation}
+  \pi_{2i} =
+  \begin{cases}
+    1 & \text{si l'UPI est non agricole,} \\[2pt]
+    \dfrac{2\,250}{4\,650} \approx 0{,}484 & \text{si l'UPI est agricole.}
+  \end{cases}
+\end{equation}
+
+Le poids de base est le produit du poids du chef dans l'ENE-M et de l'inverse de cette probabilité~:
+
+\begin{equation}
+  w^{(0)}_i = \frac{w_{1i}}{\pi_{2i}}.
+\end{equation}
+
+\subsection{Ajustement pour la non-réponse}
+
+\subsubsection{Unités résolues}
+
+Une UPI est dite résolue lorsque son sort est connu~: l'entretien est complet ou la disparition de l'UPI est constatée. Les autres UPI relèvent de la non-réponse~: refus, chefs injoignables, entretiens partiels, UPI dont l'existence reste inconnue, UPI non visitées.
+
+Une UPI disparue n'est pas une non-réponse. Elle conserve son poids dans l'effectif des chefs d'UPI du premier trimestre 2026, puis sort du champ des indicateurs. La somme des poids des UPI enquêtées estime ainsi le nombre d'UPI du premier trimestre 2026 encore en activité au moment de l'enquête. Si les UPI disparues étaient traitées comme des non-réponses, leur poids serait reporté sur les UPI en activité, dont le nombre serait surestimé.
+
+\subsubsection{Modèle de propension}
+
+Comme dans l'ENE-M, la correction repose sur la probabilité qu'une UPI tirée soit résolue. Cette probabilité est estimée par une régression logistique sur l'ensemble des UPI tirées~:
+
+\begin{equation}
+  \widehat{p}_i = \frac{\exp(\mathbf{z}_i^{\top}\widehat{\boldsymbol{\beta}})}{1+\exp(\mathbf{z}_i^{\top}\widehat{\boldsymbol{\beta}})},
+\end{equation}
+
+où $\mathbf{z}_i$ est le vecteur des variables explicatives de l'UPI $i$ et $\widehat{\boldsymbol{\beta}}$ le vecteur des coefficients estimés. Ces variables sont connues avant la collecte, car elles viennent de l'ENE-M~:
+\begin{itemize}[noitemsep]
+  \item la région et le milieu de résidence~;
+  \item la branche d'activité et le statut du chef, employeur ou à son compte~;
+  \item le sexe, l'âge et le niveau d'instruction du chef~;
+  \item la pluriactivité du chef~;
+  \item le rang d'interrogation du ménage dans l'ENE-M et le mode d'interrogation, en face-à-face ou par téléphone~;
+  \item le nombre de numéros de téléphone disponibles pour joindre le ménage.
+\end{itemize}
+
+Les UPI tirées sont rangées en cinq classes de même effectif, selon la valeur de $\widehat{p}_i$~\cite{little1986}. Dans la classe $c$, on note $s_{a,c}$ les UPI tirées et $s_{r,c}$ les UPI résolues. Le facteur d'ajustement de la classe et le poids corrigé d'une UPI résolue sont~:
+
+\begin{equation}
+  f_c = \frac{\sum_{i\in s_{a,c}} w^{(0)}_i}{\sum_{i\in s_{r,c}} w^{(0)}_i},
+  \qquad
+  w^{(1)}_i = w^{(0)}_i \times f_{c(i)},
+\end{equation}
+
+où $c(i)$ est la classe de l'UPI $i$. La correction conserve la somme des poids de base.
+
+Une seconde correction est calculée en parallèle et sert de référence. Elle applique la même formule à des cellules qui croisent la branche d'activité et le statut du chef. Une branche dont l'une des deux cellules compte moins de 30 UPI résolues forme une seule cellule. Les deux corrections ne se cumulent pas~: les poids diffusés viennent du modèle de propension.
+
+\subsection{Calibration (Calage)}
+
+\subsubsection{Principe et objectif}
+
+Les deux phases du sondage forment une enquête intégrée. L'effectif et la structure des chefs d'UPI estimés par la seconde phase doivent correspondre à ceux du module Emploi de l'ENE-M. Le calage~\cite{devillesarndal1992} cherche des poids $w_{2i}$ proches de $w^{(1)}_i$ tels que~:
+
+\begin{equation}
+  \sum_{i\in s_r} w_{2i}\,\mathbf{x}_i = \widehat{\mathbf{T}}_X,
+  \qquad
+  \widehat{\mathbf{T}}_X = \sum_{i\in s_1} w_{1i}\,\mathbf{x}_i,
+  \label{eq:calage}
+\end{equation}
+
+où $s_r$ est l'ensemble des UPI résolues et $\mathbf{x}_i$ le vecteur des variables de calage de l'UPI $i$. L'ENE-M est calée sur des projections démographiques, supposées connues. Les totaux $\widehat{\mathbf{T}}_X$ de l'ENE-UPI sont au contraire estimés par l'ENE-M. Le calcul de la variance en tient compte.
+
+\subsubsection{Structure des contraintes de calage}
+
+Le calage est fait au niveau national, sur deux séries de totaux~:
+\begin{itemize}[noitemsep]
+  \item l'effectif des chefs d'UPI par \textbf{branche d'activité}~: culture et élevage~; sylviculture et pêche~; industrie~; construction~; commerce~; transport~; hébergement et restauration~; autres services~;
+  \item l'effectif total des \textbf{employeurs}.
+\end{itemize}
+
+La branche est la section de la CIAP, ou la division pour l'agriculture. Comme les branches couvrent tous les chefs d'UPI, la somme des poids calés est égale à l'effectif total des chefs d'UPI estimé par l'ENE-M.
+
+Une branche de moins de 30 UPI résolues est regroupée avec une autre~: la sylviculture et la pêche avec la culture et l'élevage, la construction avec l'industrie, le transport ou l'hébergement et la restauration avec les autres services. La contrainte sur les employeurs n'est posée qu'à partir de 30 employeurs résolus. La région n'est pas croisée avec ces variables, car certaines cases seraient presque vides.
+
+\subsubsection{Mise en \oe{}uvre avec ReGenesees}
+
+Le calage est réalisé avec le package R \texttt{ReGenesees}~\cite{zardetto2015}, dans la version maintenue par la Cellule d'Analyses Économiques de l'ANStat. Le plan déclaré est celui de l'ENE-M~: la région est la strate, la ZD l'unité primaire et le ménage l'unité du second degré, soit \texttt{strata = \textasciitilde STRATAKEY} et \texttt{ids = \textasciitilde PSUKEY + HHKEY}. La fonction de distance est de type \textit{logit}, avec des facteurs de correction bornés entre 0,01 et 5. Le poids final est~:
+
+\begin{equation}
+  w_{2i} = g_i \times w^{(1)}_i,
+\end{equation}
+
+où $g_i$ (\texttt{FINAL\_CORR\_FACTOR}) est le facteur de correction de l'UPI $i$. Chaque production contrôle la convergence du calage, l'écart aux totaux et la distribution des facteurs. La production s'arrête si le calage ne converge pas ou si un total n'est pas atteint.
+
+\subsection{Estimation de la précision et calcul de variance}
+
+\subsubsection{Estimateurs}
+
+Pour un domaine $d$, on note $I_{id}$ l'indicatrice d'appartenance de l'UPI $i$ au domaine. Le total d'une variable $y$ et le taux, rapport de $y$ à une variable $x$, s'écrivent~:
+
+\begin{align}
+  \widehat{T}_{d} &= \sum_{i\in s_r} w_{2i}\,y_i I_{id}, \\
+  \widehat{R}_{d} &= \frac{\sum_{i\in s_r} w_{2i}\,y_i I_{id}}{\sum_{i\in s_r} w_{2i}\,x_i I_{id}}.
+\end{align}
+
+Pour les indicateurs sur la main-d'\oe{}uvre ou les produits, $y_i$ et $x_i$ sont les sommes sur les personnes ou les produits de l'UPI~$i$. Pour une UPI disparue, $y_i$ et $x_i$ sont nuls, sauf pour l'indicateur qui mesure la part des UPI disparues. La variable linéarisée d'un total est $\ell_{id}=y_i I_{id}$. Celle d'un taux est~:
+
+\begin{equation}
+  \ell_{id} = I_{id}\,\frac{y_i-\widehat{R}_{d}\,x_i}{\widehat{X}_{d}},
+  \qquad
+  \widehat{X}_{d}=\sum_{i\in s_r} w_{2i}\,x_i I_{id}.
+\end{equation}
+
+\subsubsection{Variance en deux phases}
+
+L'estimateur comprend deux sources d'aléa~\cite{sarndal1992}. La première est l'échantillon de l'ENE-M, qui détermine à la fois la base de sondage et les totaux de calage. La seconde est le tirage des UPI et leur réponse.
+
+On note $\widehat{\mathbf{B}}_d$ les coefficients de la régression de $\ell_{id}$ sur les variables de calage $\mathbf{x}_i$ de l'ENE-UPI, et $e_{id}=\ell_{id}-\mathbf{x}_i^{\top}\widehat{\mathbf{B}}_d$ le résidu. Les deux sources d'aléa sont réunies dans une seule variable, définie pour toutes les personnes de l'échantillon de l'ENE-M~:
+
+\begin{equation}
+  v_{id} = \mathbf{x}_i^{\top}\widehat{\mathbf{B}}_d + \frac{w_{2i}}{w_{1i}}\,e_{id}.
+  \label{eq:v}
+\end{equation}
+
+On pose $e_{id}=0$ pour les UPI non tirées ou non résolues, et $v_{id}=0$ pour les personnes qui ne sont pas chefs d'UPI. D'après l'équation~\eqref{eq:calage}, le total de $v_{id}$ pondéré par les poids de l'ENE-M est égal à l'estimation~: $\sum_{i} w_{1i}v_{id}=\sum_{i\in s_r} w_{2i}\ell_{id}$. Le problème se ramène donc à la variance d'un total de l'ENE-M.
+
+Cette variance se calcule comme dans la note de la composante Ménages. On note $r_{id}$ le résidu de $v_{id}$ sur les 180 contraintes de calage de l'ENE-M (schéma 180X\_1D). La contribution de la ZD $j$ de la région $h$ et la variance de l'estimateur $\widehat{\theta}_{d}$, total ou taux, sont~:
+
+\begin{align}
+  U_{hj,d} &= \sum_{i\in hj} w_{1i}\,r_{id}, \\
+  \widehat{V}\!\left(\widehat{\theta}_{d}\right)
+    &= \sum_h \frac{n_h}{n_h-1}\sum_{j=1}^{n_h}\left(U_{hj,d}-\overline{U}_{h,d}\right)^2,
+\end{align}
+
+où $n_h$ est le nombre de ZD de la région $h$ dans l'ENE-M et $\overline{U}_{h,d}$ la moyenne des $U_{hj,d}$ de la région. La somme porte sur toutes les personnes de la ZD dans l'échantillon de l'ENE-M. Le tirage des UPI agricoles et la non-réponse sont pris en compte par la dispersion entre ZD.
+
+Ce calcul repose sur deux approximations. Les ZD sont traitées comme tirées avec remise dans la région, comme dans l'ENE-M. Les probabilités de réponse estimées sont traitées comme fixes.
+
+\subsubsection{Vérification de la formule}
+
+La formule de l'ENE-M ne peut pas être appliquée directement à l'ENE-UPI. Elle suppose les totaux de calage connus sans erreur. Elle donnerait une variance nulle à l'effectif des chefs d'UPI, alors que cet effectif est estimé.
+
+La formule en deux phases a été vérifiée par simulation. Une population fictive est dotée d'un plan semblable à celui de l'enquête~: grappes, calage de la première phase, taux de sondage différent selon le secteur, non-réponse, calage sur des totaux estimés. Deux mille échantillons y sont tirés. Pour chacun, quatre estimateurs sont calculés~: le total d'une variable de calage, un autre total, une proportion et la moyenne d'un domaine. La variance estimée moyenne représente de 97\,\% à 105\,\% de la variance observée entre les échantillons. Les intervalles de confiance à 95\,\% contiennent la vraie valeur dans 92,5\,\% à 95\,\% des cas.
+
+\subsubsection{Règles de fiabilité et de diffusion}
+
+L'erreur-type est $SE=\sqrt{\widehat{V}}$ et le coefficient de variation $CV=100\,SE/|\widehat{\theta}|$. L'intervalle de confiance à 95\,\% est calculé avec la loi de Student. Le nombre de degrés de liberté est le nombre de ZD où le domaine est observé, moins le nombre de régions correspondantes. L'intervalle n'est jamais tronqué. Pour un taux, une borne hors de l'intervalle $[0 \,;\, 100]$ est signalée. L'effet de plan rapporte la variance à celle d'un sondage aléatoire simple de même taille.
+
+Chaque estimation reçoit une classe de fiabilité selon son coefficient de variation (Tableau~\ref{tab:diffusion}).
+
+\begin{table}[H]
+\centering
+\caption{Classes de fiabilité}
+\label{tab:diffusion}
+\begin{tabular}{lll}
+\entete
+\tete{Classe} & \tete{Critère} & \tete{Diffusion} \\
+A & $CV<15\,\%$ & Oui \\
+\filet
+B & $15\,\%\leq CV<30\,\%$ & Oui, avec prudence \\
+\filet
+C & $CV\geq30\,\%$ & Non \\
+\filetfin
+\end{tabular}
+\end{table}
+
+Une estimation est diffusée si elle remplit trois conditions~:
+\begin{itemize}[noitemsep]
+  \item elle est de classe A ou B~;
+  \item elle repose sur au moins 30 UPI~;
+  \item ces UPI appartiennent à au moins 10 ZD.
+\end{itemize}
+
+Le seuil de 30 porte sur les UPI, y compris pour les indicateurs calculés sur les personnes ou sur les produits. Une estimation nulle, ou un taux de 100\,\%, est déclarée non estimable et n'est pas diffusée. Sa variance estimée est nulle parce qu'aucun cas contraire n'est observé, et non parce que l'estimation est exacte.
+
+\subsubsection{Précision attendue}
+
+Avec environ 2\,000 entretiens agricoles, la précision attendue est au moins égale à celle obtenue par simulation sur l'ENE-M du premier trimestre 2026 pour 1\,550 entretiens (Tableau~\ref{tab:precision_attendue}).
+
+\begin{table}[H]
+\centering
+\caption{Précision attendue sur les UPI agricoles}
+\label{tab:precision_attendue}
+\begin{tabular}{lrl}
+\entete
+\tete{Indicateur} & \tete{Niveau} & \tete{Précision attendue} \\
+Nombre d'UPI agricoles & 4,1 millions & CV inférieur à 5\,\% \\
+\filet
+Part des femmes parmi les chefs d'UPI & 31\,\% & $\pm$ 2,8 points \\
+\filet
+Part des UPI qui vendent toute leur production & 75\,\% & $\pm$ 3,4 points \\
+\filetfin
+\end{tabular}
+\end{table}
+
+Les proportions rares, inférieures à 8\,\% des UPI agricoles, sont estimées avec une précision faible. Les résultats régionaux sont moins précis que les résultats nationaux. Ils sont soumis aux mêmes règles de diffusion.
+
+%% ─── Diffusion des résultats ─────────────────────────────────────────────────
+\section{Diffusion des Résultats}
+
+\subsection{Indicateurs produits}
+
+L'enquête produit chaque année des indicateurs sur les caractéristiques des UPI, leur main-d'\oe{}uvre, leur contribution à l'économie, leur situation administrative, leurs difficultés et leurs perspectives. La liste figure en annexe. Chaque indicateur est accompagné de son erreur-type, de son intervalle de confiance, de son coefficient de variation et de sa classe de fiabilité.
+
+\subsection{Supports de diffusion}
+
+À l'issue du cycle, trois produits sont livrés~:
+\begin{enumerate}[label=(\roman*), noitemsep]
+  \item une base de données apurée, pondérée et documentée~;
+  \item un fichier de tabulations, accompagné des mesures de précision~;
+  \item un rapport d'enquête.
+\end{enumerate}
+
+Les noms, les numéros de téléphone et les coordonnées GPS servent à retrouver les UPI sur le terrain. Ils ne sont pas diffusés.
+
+\subsection{Approche de production~: Pipelines Analytiques Reproductibles}
+
+Comme pour l'ENE-M, le traitement est automatisé, documenté et versionné avec Git. La chaîne de production comprend cinq étapes~: tirage, apurement, pondération, tabulation et précision. Le tirage et l'apurement sont programmés en Stata, les trois autres étapes en R. La pondération et la précision écrivent leurs contrôles avec leurs résultats et s'arrêtent si un contrôle bloquant échoue. Le calcul de la précision reprend les définitions des indicateurs de la tabulation, sans les recopier.
+
+%% ─── Références ──────────────────────────────────────────────────────────────
+\newpage
+\phantomsection\addcontentsline{toc}{section}{Références}
+\begin{thebibliography}{9}
+\small
+\bibitem{bit2013}
+Bureau international du Travail (2013).
+\textit{Measuring Informality: A Statistical Manual on the Informal Sector and Informal Employment}.
+Genève~: BIT.
+
+\bibitem{cist2023}
+Conférence Internationale des Statisticiens du Travail (2023).
+\textit{Résolution concernant les statistiques de l'économie informelle}.
+21\textsuperscript{e} CIST, Genève, octobre 2023.
+
+\bibitem{devillesarndal1992}
+Deville, J.-C. et Särndal, C.-E. (1992).
+Calibration Estimators in Survey Sampling.
+\textit{Journal of the American Statistical Association}, 87(418), 376--382.
+
+\bibitem{little1986}
+Little, R. J. A. (1986).
+Survey Nonresponse Adjustments for Estimates of Means.
+\textit{International Statistical Review}, 54(2), 139--157.
+
+\bibitem{sarndal1992}
+Särndal, C.-E., Swensson, B. et Wretman, J. (1992).
+\textit{Model Assisted Survey Sampling}.
+New York~: Springer.
+
+\bibitem{zardetto2015}
+Zardetto, D. (2015).
+ReGenesees: an Advanced R System for Calibration, Estimation and Sampling Error Assessment in Complex Sample Surveys.
+\textit{Journal of Official Statistics}, 31(2), 177--203.
+\end{thebibliography}
+
+%% ─── Annexe ──────────────────────────────────────────────────────────────────
+\newpage
+\phantomsection\addcontentsline{toc}{section}{Annexe~: liste des indicateurs}
+\section*{Annexe~: liste des indicateurs}
+
+Tous les indicateurs sont annuels.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{L{7.1cm}L{8.1cm}}
+\entete
+\tete{Indicateur} & \tete{Mode de calcul} \\
+\endfirsthead
+\entete
+\tete{Indicateur} & \tete{Mode de calcul} \\
+\endhead
+\rubrique{Caractéristiques des UPI} \\
+Proportion des UPI à poste fixe & UPI disposant d'un poste fixe / ensemble des UPI \\ \filet
+Proportion des UPI ambulantes & UPI ambulantes / ensemble des UPI \\ \filet
+Proportion des UPI avec (sans) local professionnel & UPI avec (sans) local professionnel / ensemble des UPI \\ \filet
+Effectif moyen des travailleurs au démarrage & Travailleurs au démarrage / nombre d'UPI \\ \filet
+Effectif actuel des travailleurs & Nombre total de travailleurs au moment de l'enquête \\ \filet
+Pourcentage de salariés & Travailleurs salariés / ensemble des travailleurs \\ \filet
+Pourcentage de travailleurs payés en nature & Travailleurs payés en nature / ensemble des travailleurs \\ \filet
+Pourcentage de travailleurs non rémunérés & Travailleurs non rémunérés / ensemble des travailleurs \\ \filet
+Pourcentage de femmes dans la main-d'\oe{}uvre & Femmes / ensemble des travailleurs \\ \filet
+Taux de travailleurs juvéniles & Travailleurs de moins de 15 ans (de moins de 25 ans) / ensemble des travailleurs \\ \filet
+Lien de parenté avec le chef de l'UPI & Répartition des travailleurs selon le lien de parenté \\ \filet
+Pourcentage de femmes parmi les chefs d'UPI & UPI dirigées par une femme / ensemble des UPI \\ \filet
+Pourcentage d'UPI par secteur d'activité & Répartition des UPI \\ \filet
+Montant moyen du capital au démarrage & Capital total au démarrage / nombre d'UPI \\ \filet
+Nature du capital au démarrage & Répartition des UPI selon l'origine du capital (tontine, fonds propres, prêts informels) \\ \filet
+Nombre moyen d'UPI de même nature par personne & UPI de même nature / nombre de chefs d'UPI \\ \filet
+Nombre moyen d'UPI de nature différente par personne & UPI de nature différente / nombre de chefs d'UPI \\ \filet
+Ancienneté de l'UPI & Date de collecte moins date de création \\ \filet
+Origine des matières premières & Répartition selon l'origine \\ \filet
+\rubrique{Contribution à l'économie} \\
+Taux de valeur ajoutée & Valeur ajoutée / production \\ \filet
+Masse salariale & Somme des rémunérations versées aux travailleurs \\ \filet
+Impôts et taxes & Somme des impôts et taxes payés \\ \filet
+Revenu mixte & Valeur ajoutée moins masse salariale et impôts et taxes \\ \filet
+\rubrique{Aspect administratif} \\
+Pourcentage d'UPI enregistrées à un registre administratif & UPI enregistrées / ensemble des UPI \\ \filet
+Raisons du non-enregistrement & Répartition des UPI non enregistrées \\ \filet
+Intention d'enregistrement & Répartition~: procédure en cours, très prochainement, pas de projet, ne sait pas \\ \filet
+Disposition à payer des impôts & Répartition~: paie déjà, disposée à payer, ne veut pas payer \\ \filet
+Principal intérêt de se faire enregistrer & Répartition des UPI \\ \filet
+\rubrique{Difficultés et perspectives} \\
+Difficultés rencontrées & Répartition des difficultés \\ \filet
+Postes vacants selon le niveau d'études & Somme des postes vacants \\ \filet
+Nombre de postes à pourvoir & Somme des postes à pourvoir \\ \filet
+Recrutements de primo-demandeurs & Somme des primo-demandeurs recrutés \\ \filet
+Nombre total de recrutements & Somme des recrutements \\ \filet
+Proportion d'UPI prévoyant des destructions d'emploi & UPI prévoyant de licencier / ensemble des UPI \\ \filet
+Perspectives de crédit & UPI souhaitant emprunter / ensemble des UPI \\ \filetfin
+\end{longtable}
+}
+
+\end{document}

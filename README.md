@@ -26,9 +26,9 @@ La note méthodologique détaillée est produite par `docs/note_methodologique/`
 |---|---|---|
 | `01_tirage/` | Base de sondage et tirage des UPI (`UPI_SELECTION.do`) | fait (cycle 2026) |
 | `02_apurement/` | Apurement des données de collecte, qualité des interrogations | contrôles en place, corrections à valider |
-| `03_ponderation/` | Poids de base, non-réponse, calage | à faire |
-| `04_tabulation/` | Indicateurs | à faire |
-| `05_precision/` | Erreurs types, CV, intervalles de confiance | à faire |
+| `03_ponderation/` | Poids de base, non-réponse, calage (ReGenesees CAE-INS) | essai sur la phase 1 |
+| `04_tabulation/` | Indicateurs de la matrice (R) | fait sur le poids de base, valeur ajoutée provisoire |
+| `05_precision/` | Erreurs types, CV, intervalles de confiance | essai sur la phase 1 |
 | `questionnaire/` | Questions filtres ajoutées au CAPI (bloc A0, A10) | proposé |
 | `docs/` | Générateur de la note méthodologique | fait |
 | `contrats/eneupi.yaml` | Contrat de données : où se trouve chaque jeu dans MinIO | fait |

@@ -3,6 +3,7 @@
 
     python scripts/minio/eneupi_minio.py init            --cycle 2026 [--dry-run]
     python scripts/minio/eneupi_minio.py download-tirage --cycle 2026 [--dry-run]
+    python scripts/minio/eneupi_minio.py download-precision --cycle 2026 [--dry-run]
     python scripts/minio/eneupi_minio.py upload-tirage   --cycle 2026 [--dry-run] [--overwrite]
 
 Identifiants : variables MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY (MINIO_VERIFY_SSL),
@@ -40,6 +41,8 @@ ENTREES_TIRAGE = [
     "bronze/enem/{t}/menage/QM_S0_identification.dta",
     "bronze/enem/{t}/individu/INDIV_S3_emploi_principal.dta",
 ]
+# Entrée de la précision : image de calage de l'ENE-M (objet calib_lfs)
+ENTREE_CALAGE = "silver/enem/{t}/poids/calibration_design/180X_1D/LFS_CALIBRATION_{annee}_T{q}_180X_1D_IMAGE.RData"
 SORTIES_TIRAGE = ["Base_UPI_cadre.dta", "Base_UPI_tiree.dta", "UPI_tirees.xlsx"]
 
 
@@ -117,6 +120,18 @@ def cmd_download_tirage(c, cycle: str, dry: bool) -> None:
         print(f"téléchargé {key} -> {out.relative_to(ROOT)}")
 
 
+def cmd_download_precision(c, cycle: str, dry: bool) -> None:
+    t = TRIMESTRE_BASE[cycle]
+    key = ENTREE_CALAGE.format(t=t, q=t[1], annee=t[3:])
+    out = ROOT / "data" / "entrees" / "enem" / t / "calage" / Path(key).name
+    if dry:
+        print(f"[essai]  s3://{BUCKET}/{key} -> {out.relative_to(ROOT)}")
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    c.fget_object(BUCKET, key, str(out))
+    print(f"téléchargé {key} -> {out.relative_to(ROOT)}")
+
+
 def cmd_upload_tirage(c, cycle: str, dry: bool, overwrite: bool) -> None:
     src = ROOT / "data" / "sorties" / "tirage" / cycle
     prefix = f"staging/{PROJET}/{cycle}/tirage"
@@ -146,7 +161,7 @@ def cmd_upload_tirage(c, cycle: str, dry: bool, overwrite: bool) -> None:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Entrées-sorties MinIO de l'ENE-UPI")
-    p.add_argument("commande", choices=["init", "download-tirage", "upload-tirage"])
+    p.add_argument("commande", choices=["init", "download-tirage", "download-precision", "upload-tirage"])
     p.add_argument("--cycle", default="2026", help="année du cycle (défaut : 2026)")
     p.add_argument("--dry-run", action="store_true", help="affiche les opérations sans les faire")
     p.add_argument("--overwrite", action="store_true", help="remplace les objets existants (upload)")
@@ -158,6 +173,8 @@ def main(argv=None) -> int:
         cmd_init(c, a.cycle, a.dry_run)
     elif a.commande == "download-tirage":
         cmd_download_tirage(c, a.cycle, a.dry_run)
+    elif a.commande == "download-precision":
+        cmd_download_precision(c, a.cycle, a.dry_run)
     else:
         cmd_upload_tirage(c, a.cycle, a.dry_run, a.overwrite)
     return 0

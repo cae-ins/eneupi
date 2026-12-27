@@ -24,7 +24,9 @@ entrees_externes:
   enem_emploi_principal:
     objet: "bronze/enem/{base_enem}/individu/INDIV_S3_emploi_principal.dta"
     cles: [interview__key, membres__id]
-
+  enem_calage:
+    objet: "silver/enem/{base_enem}/poids/calibration_design/180X_1D/LFS_CALIBRATION_{annee}_T{q}_180X_1D_IMAGE.RData"
+    cles: [INDKEY]
 jeux:
   base_sondage:
     couche: staging
